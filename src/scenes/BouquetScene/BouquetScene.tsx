@@ -190,7 +190,7 @@ export function BouquetScene() {
               {birthdayConfig.bouquet.title}
             </h2>
             <p className="text-slate-300/90 text-[11px] sm:text-xs max-w-md mx-auto">
-              Chạm vào bó hoa để đánh thức hoa nở &amp; tung cánh hoa bay
+              Kéo để xoay bó hoa 3D tùy ý • Chạm vào hoa để nở &amp; tung cánh hoa bay
             </p>
           </motion.div>
         )}
