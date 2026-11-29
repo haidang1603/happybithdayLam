@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Flower2, Sparkles, Wind, RotateCcw, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { useExperienceStore } from '@/stores/useExperienceStore';
@@ -6,34 +6,108 @@ import { audioManager } from '@/utils/audioManager';
 import { triggerGiftSparkles } from '@/components/effects/ConfettiBurst';
 import { birthdayConfig } from '@/config/birthday.config';
 
-const FLOATING_PHOTO_SLOTS = [
-  { left: '4%', top: '18%', rotate: -9, driftX: 12, driftY: -18, duration: 7.5, delay: 0 },
-  { left: '84%', top: '20%', rotate: 8, driftX: -14, driftY: -16, duration: 8.2, delay: 0.6 },
-  { left: '6%', top: '42%', rotate: 7, driftX: 16, driftY: 14, duration: 9.0, delay: 1.1 },
-  { left: '86%', top: '44%', rotate: -7, driftX: -15, driftY: 16, duration: 8.6, delay: 0.3 },
-  { left: '5%', top: '65%', rotate: -6, driftX: 14, driftY: -14, duration: 7.8, delay: 1.5 },
-  { left: '83%', top: '66%', rotate: 9, driftX: -12, driftY: -15, duration: 8.4, delay: 0.9 },
-  { left: '16%', top: '28%', rotate: 5, driftX: 10, driftY: 12, duration: 9.4, delay: 1.8, desktopOnly: true },
-  { left: '75%', top: '30%', rotate: -6, driftX: -10, driftY: 14, duration: 8.9, delay: 1.2, desktopOnly: true },
-];
+interface OrbitPhotoSpec {
+  id: string;
+  image: string;
+  ring: number;
+  baseAngle: number;
+  speed: number;
+  tiltPlane: number;
+  bobAmp: number;
+  bobPhase: number;
+  spinOffset: number;
+}
 
 export function BouquetScene() {
   const [showControls, setShowControls] = useState(true);
+  const photoRefs = useRef<(HTMLDivElement | null)[]>([]);
   const bouquetBloomed = useExperienceStore((state) => state.bouquetBloomed);
   const setBouquetBloomed = useExperienceStore((state) => state.setBouquetBloomed);
   const triggerPetalBurst = useExperienceStore((state) => state.triggerPetalBurst);
   const nextScene = useExperienceStore((state) => state.nextScene);
   const reducedMotion = useExperienceStore((state) => state.reducedMotion);
 
-  const floatingPhotos = useMemo(() => {
+  // Distribute ALL album photos across 3 gentle petal-like orbital rings around the bouquet
+  const orbitingPhotos: OrbitPhotoSpec[] = useMemo(() => {
     const memories = birthdayConfig.memories;
-    if (memories.length === 0) return [];
-    const step = Math.max(1, Math.floor(memories.length / FLOATING_PHOTO_SLOTS.length));
-    return FLOATING_PHOTO_SLOTS.map((slot, idx) => {
-      const mem = memories[(idx * step) % memories.length];
-      return { ...slot, image: mem.image, id: `${mem.id}-${idx}` };
+    const ringCounts = [
+      Math.max(1, Math.round(memories.length * 0.28)),
+      Math.max(1, Math.round(memories.length * 0.34)),
+      Math.max(1, memories.length - Math.round(memories.length * 0.28) - Math.round(memories.length * 0.34)),
+    ];
+
+    const specs: OrbitPhotoSpec[] = [];
+    let cursor = 0;
+
+    ringCounts.forEach((count, ringIdx) => {
+      const speed = ringIdx === 0 ? 0.22 : ringIdx === 1 ? -0.16 : 0.12;
+      const tiltPlane = ringIdx === 0 ? -0.18 : ringIdx === 1 ? 0.22 : -0.12;
+
+      for (let i = 0; i < count && cursor < memories.length; i++) {
+        const mem = memories[cursor++];
+        specs.push({
+          id: mem.id,
+          image: mem.image,
+          ring: ringIdx,
+          baseAngle: (i / count) * Math.PI * 2 + ringIdx * 0.45,
+          speed,
+          tiltPlane,
+          bobAmp: 8 + (i % 3) * 5,
+          bobPhase: i * 0.7 + ringIdx * 1.1,
+          spinOffset: ((i % 5) - 2) * 4,
+        });
+      }
     });
+
+    return specs;
   }, []);
+
+  // Animate all orbiting photos smoothly at 60fps via RAF without React re-renders
+  useEffect(() => {
+    let rafId = 0;
+    const startTime = performance.now();
+
+    const updatePositions = (now: number) => {
+      const elapsed = reducedMotion ? 0 : (now - startTime) / 1000;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const isMobile = vw < 640;
+
+      const radii = [
+        { rx: isMobile ? vw * 0.36 : Math.min(vw * 0.26, 300), ry: isMobile ? vh * 0.22 : Math.min(vh * 0.24, 195) },
+        { rx: isMobile ? vw * 0.43 : Math.min(vw * 0.36, 420), ry: isMobile ? vh * 0.29 : Math.min(vh * 0.31, 255) },
+        { rx: isMobile ? vw * 0.48 : Math.min(vw * 0.44, 530), ry: isMobile ? vh * 0.35 : Math.min(vh * 0.37, 315) },
+      ];
+
+      orbitingPhotos.forEach((p, idx) => {
+        const el = photoRefs.current[idx];
+        if (!el) return;
+
+        const r = radii[p.ring] || radii[0];
+        const angle = p.baseAngle + elapsed * p.speed;
+        const depth = Math.sin(angle); // -1 (back) to +1 (front)
+
+        const rawX = Math.cos(angle) * r.rx;
+        const rawY = depth * r.ry * 0.72 + Math.cos(angle) * r.ry * p.tiltPlane;
+        const bobY = Math.sin(elapsed * 1.4 + p.bobPhase) * p.bobAmp;
+
+        const scale = 0.72 + ((depth + 1) / 2) * 0.34;
+        const opacity = 0.42 + ((depth + 1) / 2) * 0.56;
+        const tiltDeg = p.spinOffset + Math.sin(elapsed * 1.1 + p.bobPhase) * 6;
+
+        el.style.transform = `translate3d(calc(-50% + ${rawX.toFixed(1)}px), calc(-50% + ${(rawY + bobY).toFixed(1)}px), 0) scale(${scale.toFixed(3)}) rotate(${tiltDeg.toFixed(1)}deg)`;
+        el.style.opacity = opacity.toFixed(2);
+        el.style.zIndex = depth > 0 ? '2' : '0';
+      });
+
+      if (!reducedMotion) {
+        rafId = requestAnimationFrame(updatePositions);
+      }
+    };
+
+    rafId = requestAnimationFrame(updatePositions);
+    return () => cancelAnimationFrame(rafId);
+  }, [orbitingPhotos, reducedMotion]);
 
   // Automatically bloom the bouquet gracefully shortly after entering the scene
   useEffect(() => {
@@ -74,42 +148,27 @@ export function BouquetScene() {
 
   return (
     <div className="relative min-h-screen flex flex-col justify-between items-center px-4 pt-16 sm:pt-12 pb-22 sm:pb-24 z-10 select-none pointer-events-none overflow-hidden">
-      {/* Ambient Floating Mini Photos (drifting like petals around the bouquet, preserving original border & aspect ratio) */}
+      {/* All Album Photos Orbiting Around the Bouquet Like Flying Petals (preserving border & natural format) */}
       <div className="absolute inset-0 pointer-events-none z-0">
-        {floatingPhotos.map((photo) => (
-          <motion.div
+        {orbitingPhotos.map((photo, idx) => (
+          <div
             key={photo.id}
-            style={{ left: photo.left, top: photo.top }}
-            initial={{ opacity: 0, scale: 0.85, rotate: photo.rotate }}
-            animate={
-              reducedMotion
-                ? { opacity: 0.9, scale: 1, rotate: photo.rotate }
-                : {
-                    opacity: [0.78, 0.96, 0.78],
-                    scale: [0.96, 1.03, 0.96],
-                    x: [0, photo.driftX, -photo.driftX * 0.5, 0],
-                    y: [0, photo.driftY, -photo.driftY * 0.6, 0],
-                    rotate: [photo.rotate, photo.rotate + 5, photo.rotate - 4, photo.rotate],
-                  }
-            }
-            transition={{
-              duration: photo.duration,
-              delay: photo.delay,
-              repeat: Infinity,
-              ease: 'easeInOut',
+            ref={(el) => {
+              photoRefs.current[idx] = el;
             }}
-            className={`absolute ${photo.desktopOnly ? 'hidden md:block' : 'block'}`}
+            style={{ left: '50%', top: '49%' }}
+            className="absolute will-change-transform pointer-events-none"
           >
-            <div className="rounded-xl p-[2.5px] bg-gradient-to-b from-white/35 via-purple-300/25 to-pink-300/30 shadow-[0_0_14px_rgba(216,180,254,0.32),0_4px_14px_rgba(0,0,0,0.45)] backdrop-blur-md">
+            <div className="rounded-lg p-[2px] bg-gradient-to-b from-white/35 via-purple-300/25 to-pink-300/30 shadow-[0_0_12px_rgba(216,180,254,0.3),0_4px_12px_rgba(0,0,0,0.4)] backdrop-blur-sm">
               <img
                 src={photo.image}
                 alt="Kỷ niệm"
-                className="h-12 sm:h-16 md:h-18 w-auto max-w-[74px] sm:max-w-[100px] rounded-[9px] object-contain block pointer-events-none"
+                className="h-10 sm:h-12 md:h-14 w-auto max-w-[60px] sm:max-w-[78px] rounded-[6px] object-contain block pointer-events-none"
                 loading="lazy"
                 draggable={false}
               />
             </div>
-          </motion.div>
+          </div>
         ))}
       </div>
 
@@ -121,7 +180,7 @@ export function BouquetScene() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -16 }}
             transition={{ duration: 0.35 }}
-            className="text-center max-w-lg mx-auto space-y-1 pointer-events-auto"
+            className="relative z-20 text-center max-w-lg mx-auto space-y-1 pointer-events-auto"
           >
             <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-semibold bg-pink-500/20 text-pink-200 border border-pink-400/35 shadow-lg">
               <Flower2 className="w-3 h-3 text-pink-300 animate-spin" style={{ animationDuration: '8s' }} />
@@ -131,7 +190,7 @@ export function BouquetScene() {
               {birthdayConfig.bouquet.title}
             </h2>
             <p className="text-slate-300/90 text-[11px] sm:text-xs max-w-md mx-auto">
-              Kéo để xoay 360° • Chạm vào hoa để tung cánh hoa bay
+              Chạm vào bó hoa để đánh thức hoa nở &amp; tung cánh hoa bay
             </p>
           </motion.div>
         )}
@@ -141,7 +200,7 @@ export function BouquetScene() {
       <div className="flex-1 w-full pointer-events-none" />
 
       {/* Compact Bottom Control Bar + Show/Hide Toggle */}
-      <div className="w-full flex flex-col items-center gap-2 pointer-events-auto">
+      <div className="relative z-20 w-full flex flex-col items-center gap-2 pointer-events-auto">
         <AnimatePresence mode="wait">
           {showControls ? (
             <motion.div

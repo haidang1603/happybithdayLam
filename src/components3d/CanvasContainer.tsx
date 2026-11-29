@@ -44,18 +44,16 @@ export function CanvasContainer() {
           {/* Dynamic 3D Fireworks Finale */}
           {currentScene === 'finale' && <Fireworks3D />}
 
-          {/* Controls for user interactive viewing (360° free rotation in bouquet scene) */}
+          {/* Controls for user interactive viewing (cake & gift scenes) */}
           <OrbitControls
-            enableZoom={currentScene === 'bouquet'}
-            minDistance={5.5}
-            maxDistance={16.5}
+            enableZoom={false}
             enablePan={false}
-            rotateSpeed={0.9}
+            rotateSpeed={0.8}
             enableDamping={true}
-            dampingFactor={0.06}
-            maxPolarAngle={currentScene === 'bouquet' ? Math.PI - 0.2 : Math.PI / 1.7}
-            minPolarAngle={currentScene === 'bouquet' ? 0.2 : Math.PI / 2.5}
-            enabled={currentScene === 'cake' || currentScene === 'gift' || currentScene === 'bouquet'}
+            dampingFactor={0.05}
+            maxPolarAngle={Math.PI / 1.7}
+            minPolarAngle={Math.PI / 2.5}
+            enabled={currentScene === 'cake' || currentScene === 'gift'}
           />
         </Suspense>
       </Canvas>

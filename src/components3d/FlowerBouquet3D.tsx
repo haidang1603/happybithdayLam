@@ -546,7 +546,7 @@ function FloatingPetalsSwirl({
   );
 }
 
-export function FlowerBouquet3D({ autoRotate = true }: { autoRotate?: boolean }) {
+export function FlowerBouquet3D({ autoRotate = false }: { autoRotate?: boolean }) {
   const bouquetGroupRef = useRef<THREE.Group>(null!);
   const leftRibbonTailRef = useRef<THREE.Mesh>(null!);
   const rightRibbonTailRef = useRef<THREE.Mesh>(null!);
