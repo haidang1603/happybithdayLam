@@ -238,13 +238,13 @@ export function FriendshipPassCard({ onContinue }: FriendshipPassCardProps) {
               </div>
 
               {/* 3. CARDHOLDER & VALID THRU */}
-              <div className="relative z-10 flex items-end justify-between py-1.5 border-b border-white/10">
-                <div>
+              <div className="relative z-10 flex items-end justify-between gap-3 py-1.5 border-b border-white/10">
+                <div className="min-w-0">
                   <span className="text-[9px] uppercase font-mono tracking-wider text-slate-400 block leading-tight">
                     CARD HOLDER / CHỦ THẺ
                   </span>
                   <h2 
-                    className={`text-2xl font-black font-heading uppercase tracking-wider drop-shadow-md leading-tight ${
+                    className={`text-xl font-black font-heading uppercase tracking-wide whitespace-nowrap drop-shadow-md leading-tight ${
                       isExporting
                         ? 'text-amber-300'
                         : 'text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-amber-300 to-yellow-400'
