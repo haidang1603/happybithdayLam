@@ -244,7 +244,16 @@ export function FriendshipPassCard({ onContinue }: FriendshipPassCardProps) {
                     CARD HOLDER / CHỦ THẺ
                   </span>
                   <h2 
-                    className="text-2xl font-black font-heading text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-amber-300 to-yellow-400 uppercase tracking-wider drop-shadow-md leading-tight"
+                    className={`text-2xl font-black font-heading uppercase tracking-wider drop-shadow-md leading-tight ${
+                      isExporting
+                        ? 'text-amber-300'
+                        : 'text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-amber-300 to-yellow-400'
+                    }`}
+                    style={
+                      isExporting
+                        ? { textShadow: '0 2px 6px rgba(0,0,0,0.85), 0 0 12px rgba(251,191,36,0.5)' }
+                        : undefined
+                    }
                   >
                     {birthdayConfig.recipientName}
                   </h2>
