@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Flower2, Sparkles, Wind, RotateCcw, ArrowRight, Eye, EyeOff, Hand, X } from 'lucide-react';
+import { Flower2, Sparkles, Wind, RotateCcw, ArrowRight, Eye, EyeOff, Hand, X, HelpCircle, ZoomIn, ArrowLeftRight, Rotate3d } from 'lucide-react';
 import { useExperienceStore } from '@/stores/useExperienceStore';
 import { audioManager } from '@/utils/audioManager';
 import { triggerGiftSparkles } from '@/components/effects/ConfettiBurst';
@@ -21,6 +21,7 @@ interface OrbitPhotoSpec {
 
 export function BouquetScene() {
   const [showControls, setShowControls] = useState(true);
+  const [showGuide, setShowGuide] = useState(false);
   const [handControlEnabled, setHandControlEnabled] = useState(false);
   const [zoomedPhotoIndex, setZoomedPhotoIndex] = useState<number | null>(null);
   const photoRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -322,6 +323,22 @@ export function BouquetScene() {
               </button>
 
               <button
+                onClick={() => {
+                  audioManager.playButtonSfx();
+                  setShowGuide((v) => !v);
+                }}
+                title="Hướng dẫn thao tác & cử chỉ tay"
+                aria-label="Hướng dẫn thao tác"
+                className={`p-1.5 rounded-full border text-xs transition-all flex items-center justify-center cursor-pointer active:scale-95 ${
+                  showGuide
+                    ? 'bg-amber-400/25 text-amber-200 border-amber-300/60 shadow-[0_0_10px_rgba(251,191,36,0.35)]'
+                    : 'bg-slate-900/60 hover:bg-slate-800/80 text-amber-200/90 hover:text-amber-200 border-white/15'
+                }`}
+              >
+                <HelpCircle className="w-4 h-4" />
+              </button>
+
+              <button
                 onClick={() => setShowControls(false)}
                 title="Ẩn các nút thao tác để xem trọn bó hoa"
                 aria-label="Ẩn nút thao tác"
@@ -347,6 +364,86 @@ export function BouquetScene() {
           )}
         </AnimatePresence>
       </div>
+
+      {/* Interactive Guide Popover Modal */}
+      <AnimatePresence>
+        {showGuide && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowGuide(false)}
+            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 pointer-events-auto"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.92, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.92, y: 12 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm glass-panel-glow rounded-3xl p-4 sm:p-5 border border-pink-400/35 shadow-2xl space-y-3 text-left"
+            >
+              <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+                <div className="flex items-center gap-2">
+                  <HelpCircle className="w-4 h-4 text-amber-300" />
+                  <h3 className="text-sm font-bold text-white font-heading">
+                    Hướng dẫn tương tác
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowGuide(false)}
+                  className="p-1 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  aria-label="Đóng hướng dẫn"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-2.5 text-xs">
+                <div className="flex items-start gap-2.5 p-2 rounded-xl bg-white/5 border border-white/10">
+                  <div className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 shrink-0">
+                    <ZoomIn className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-cyan-200">👌 Chụm ngón cái &amp; trỏ</p>
+                    <p className="text-[11px] text-slate-300">Phóng to tấm ảnh gần nhất; mở tay ra để thu ảnh về vòng bay.</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-2.5 p-2 rounded-xl bg-white/5 border border-white/10">
+                  <div className="p-1.5 rounded-lg bg-purple-500/20 text-purple-300 shrink-0">
+                    <ArrowLeftRight className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-purple-200">🖐 Lướt / vẫy tay trái – phải</p>
+                    <p className="text-[11px] text-slate-300">Xoay vòng ảnh theo tay hoặc lướt chuyển sang ảnh kế tiếp khi đang phóng to.</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-2.5 p-2 rounded-xl bg-white/5 border border-white/10">
+                  <div className="p-1.5 rounded-lg bg-pink-500/20 text-pink-300 shrink-0">
+                    <Rotate3d className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-pink-200">Xoay bó hoa 3D tùy ý</p>
+                    <p className="text-[11px] text-slate-300">Kéo chuột/chạm màn hình để xoay mọi góc và cuộn để phóng to/nhỏ bó hoa.</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-2.5 p-2 rounded-xl bg-white/5 border border-white/10">
+                  <div className="p-1.5 rounded-lg bg-amber-500/20 text-amber-300 shrink-0">
+                    <Flower2 className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-amber-200">Chạm trực tiếp vào bó hoa</p>
+                    <p className="text-[11px] text-slate-300">Đánh thức bó hoa nở rộ và tung hiệu ứng cánh hoa bay.</p>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Hand Gesture Camera Preview & Status */}
       <AnimatePresence>
