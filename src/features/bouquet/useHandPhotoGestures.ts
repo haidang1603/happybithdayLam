@@ -98,7 +98,12 @@ export function useHandPhotoGestures(
     let videoEl: HTMLVideoElement | null = null;
     let rafId = 0;
     let lastSendTime = 0;
-    let prevHandX = 0.5;
+    let isSending = false;
+    let prevSmoothedX = 0.5;
+    let smoothedX = 0.5;
+    let smoothedPinch = 0.12;
+    let smoothedVelocity = 0;
+    let currentPinching = false;
     let lastSwipeTime = 0;
     let swipeCounter = 0;
     let handsInstance: ReturnType<NonNullable<typeof window.Hands>['prototype']['constructor']> | null = null;
@@ -161,60 +166,90 @@ export function useHandPhotoGestures(
 
           const lm = results.multiHandLandmarks?.[0];
           if (lm && lm.length >= 21) {
-            // Mirror X so moving hand right increases handX
-            const mirroredX = 1 - lm[9].x;
-            const deltaX = mirroredX - prevHandX;
-            prevHandX = mirroredX;
+            // Mirror X so moving hand right increases rawX, then apply EMA smoothing
+            const rawX = 1 - lm[9].x;
+            smoothedX = smoothedX + (rawX - smoothedX) * 0.28;
+            const deltaX = smoothedX - prevSmoothedX;
+            prevSmoothedX = smoothedX;
 
-            // Pinch distance between thumb tip (4) and index finger tip (8)
-            const pinchDist = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
-            const isPinching = pinchDist < 0.055;
+            // Smooth pinch distance with hysteresis to prevent flicker around threshold
+            const rawPinch = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
+            smoothedPinch = smoothedPinch + (rawPinch - smoothedPinch) * 0.35;
+            if (!currentPinching && smoothedPinch < 0.052) {
+              currentPinching = true;
+            } else if (currentPinching && smoothedPinch > 0.076) {
+              currentPinching = false;
+            }
 
-            // Continuous velocity when hand is off-center or sweeping
-            const centerOffset = mirroredX - 0.5;
-            const velocity = Math.abs(centerOffset) > 0.08 ? centerOffset * 2.2 : deltaX * 14;
+            // Smooth continuous orbit velocity when hand is off-center or sweeping
+            const centerOffset = smoothedX - 0.5;
+            const deadzonedOffset =
+              Math.abs(centerOffset) > 0.07
+                ? Math.sign(centerOffset) * (Math.abs(centerOffset) - 0.07) * 2.4
+                : 0;
+            const targetVelocity = deadzonedOffset + deltaX * 10;
+            smoothedVelocity = smoothedVelocity + (targetVelocity - smoothedVelocity) * 0.32;
 
             liveGestureRef.current = {
               handDetected: true,
-              isPinching,
-              handX: mirroredX,
-              handVelocityX: velocity,
+              isPinching: currentPinching,
+              handX: smoothedX,
+              handVelocityX: smoothedVelocity,
             };
 
             // Detect brisk horizontal swipe to switch zoomed photo
             const now = performance.now();
             let nextSwipe: HandGestureState['swipeSeq'] = null;
-            if (Math.abs(deltaX) > 0.075 && now - lastSwipeTime > 650) {
+            if (Math.abs(deltaX) > 0.055 && now - lastSwipeTime > 680) {
               lastSwipeTime = now;
               swipeCounter += 1;
               nextSwipe = { dir: deltaX > 0 ? 'next' : 'prev', id: swipeCounter };
             }
 
-            setState((prev) => ({
-              ...prev,
-              isActive: true,
-              isLoading: false,
-              handDetected: true,
-              isPinching,
-              handX: mirroredX,
-              handVelocityX: velocity,
-              swipeSeq: nextSwipe ?? prev.swipeSeq,
-            }));
+            // Only trigger React state updates when discrete UI states change
+            setState((prev) => {
+              if (
+                prev.isActive &&
+                !prev.isLoading &&
+                prev.handDetected === true &&
+                prev.isPinching === currentPinching &&
+                !nextSwipe
+              ) {
+                return prev;
+              }
+              return {
+                ...prev,
+                isActive: true,
+                isLoading: false,
+                handDetected: true,
+                isPinching: currentPinching,
+                handX: smoothedX,
+                handVelocityX: smoothedVelocity,
+                swipeSeq: nextSwipe ?? prev.swipeSeq,
+              };
+            });
           } else {
+            smoothedVelocity *= 0.8;
+            currentPinching = false;
             liveGestureRef.current = {
               handDetected: false,
               isPinching: false,
               handX: 0.5,
               handVelocityX: 0,
             };
-            setState((prev) => ({
-              ...prev,
-              isActive: true,
-              isLoading: false,
-              handDetected: false,
-              isPinching: false,
-              handVelocityX: 0,
-            }));
+            setState((prev) => {
+              if (prev.isActive && !prev.isLoading && !prev.handDetected && !prev.isPinching) {
+                return prev;
+              }
+              return {
+                ...prev,
+                isActive: true,
+                isLoading: false,
+                handDetected: false,
+                isPinching: false,
+                handVelocityX: 0,
+              };
+            });
           }
         });
 
@@ -223,12 +258,15 @@ export function useHandPhotoGestures(
 
         const tick = async (now: number) => {
           if (cancelled) return;
-          if (videoEl && videoEl.readyState >= 2 && now - lastSendTime > 55) {
+          if (!isSending && videoEl && videoEl.readyState >= 2 && now - lastSendTime > 42) {
             lastSendTime = now;
+            isSending = true;
             try {
               await hands.send({ image: videoEl });
             } catch {
               // Ignore transient frame errors
+            } finally {
+              isSending = false;
             }
           }
           rafId = requestAnimationFrame(tick);

@@ -27,6 +27,7 @@ export function BouquetScene() {
   const photoRefs = useRef<(HTMLDivElement | null)[]>([]);
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const manualOrbitOffsetRef = useRef(0);
+  const smoothVelocityRef = useRef(0);
   const frontMostPhotoIndexRef = useRef(0);
 
   const { state: handState, liveGestureRef } = useHandPhotoGestures(handControlEnabled, previewCanvasRef);
@@ -86,10 +87,13 @@ export function BouquetScene() {
       const vh = window.innerHeight;
       const isMobile = vw < 640;
 
-      // Hand movement sweeps the photo orbit left/right when hand is open
+      // Hand movement sweeps the photo orbit left/right with smooth inertia & damping
       const gesture = liveGestureRef.current;
-      if (gesture.handDetected && !gesture.isPinching) {
-        manualOrbitOffsetRef.current += gesture.handVelocityX * dt * 1.65;
+      const targetVel = gesture.handDetected && !gesture.isPinching ? gesture.handVelocityX : 0;
+      const blend = 1 - Math.exp(-dt * (targetVel !== 0 ? 7.5 : 4.5));
+      smoothVelocityRef.current += (targetVel - smoothVelocityRef.current) * blend;
+      if (Math.abs(smoothVelocityRef.current) > 0.001) {
+        manualOrbitOffsetRef.current += smoothVelocityRef.current * dt * 1.45;
       }
 
       const radii = [
@@ -125,7 +129,11 @@ export function BouquetScene() {
 
         el.style.transform = `translate3d(calc(-50% + ${rawX.toFixed(1)}px), calc(-50% + ${(rawY + bobY).toFixed(1)}px), 0) scale(${scale.toFixed(3)}) rotate(${tiltDeg.toFixed(1)}deg)`;
         el.style.opacity = opacity.toFixed(2);
-        el.style.zIndex = depth > 0 ? '2' : '0';
+        const nextZ = depth > 0 ? '2' : '0';
+        if (el.dataset.z !== nextZ) {
+          el.dataset.z = nextZ;
+          el.style.zIndex = nextZ;
+        }
       });
 
       frontMostPhotoIndexRef.current = bestIdx;
@@ -215,7 +223,7 @@ export function BouquetScene() {
             style={{ left: '50%', top: '49%' }}
             className="absolute will-change-transform pointer-events-none"
           >
-            <div className="rounded-lg p-[2px] bg-gradient-to-b from-white/35 via-purple-300/25 to-pink-300/30 shadow-[0_0_12px_rgba(216,180,254,0.3),0_4px_12px_rgba(0,0,0,0.4)] backdrop-blur-sm">
+            <div className="rounded-lg p-[2px] bg-gradient-to-b from-white/35 via-purple-300/25 to-pink-300/30 shadow-md">
               <img
                 src={photo.image}
                 alt="Kỷ niệm"
@@ -488,12 +496,12 @@ export function BouquetScene() {
       {/* Zoomed Photo Focus Overlay (triggered by pinching fingers) */}
       <AnimatePresence>
         {zoomedPhotoIndex !== null && orbitingPhotos[zoomedPhotoIndex] && (
-          <motion.div
+            <motion.div
             key={orbitingPhotos[zoomedPhotoIndex].id}
-            initial={{ opacity: 0, scale: 0.65 }}
+            initial={{ opacity: 0, scale: 0.78 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.65 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+            exit={{ opacity: 0, scale: 0.78 }}
+            transition={{ type: 'spring', stiffness: 200, damping: 24, mass: 0.85 }}
             className="fixed inset-0 z-30 flex items-center justify-center pointer-events-none px-4"
           >
             <div className="rounded-2xl p-[3px] bg-gradient-to-b from-white/45 via-purple-300/35 to-pink-300/40 shadow-[0_0_35px_rgba(216,180,254,0.55),0_15px_45px_rgba(0,0,0,0.75)] backdrop-blur-md">
