@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Flower2, Sparkles, Wind, RotateCcw, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { Flower2, Sparkles, Wind, RotateCcw, ArrowRight, Eye, EyeOff, Hand, X } from 'lucide-react';
 import { useExperienceStore } from '@/stores/useExperienceStore';
 import { audioManager } from '@/utils/audioManager';
 import { triggerGiftSparkles } from '@/components/effects/ConfettiBurst';
 import { birthdayConfig } from '@/config/birthday.config';
+import { useHandPhotoGestures } from '@/features/bouquet/useHandPhotoGestures';
 
 interface OrbitPhotoSpec {
   id: string;
@@ -20,7 +21,15 @@ interface OrbitPhotoSpec {
 
 export function BouquetScene() {
   const [showControls, setShowControls] = useState(true);
+  const [handControlEnabled, setHandControlEnabled] = useState(false);
+  const [zoomedPhotoIndex, setZoomedPhotoIndex] = useState<number | null>(null);
   const photoRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const manualOrbitOffsetRef = useRef(0);
+  const frontMostPhotoIndexRef = useRef(0);
+
+  const { state: handState, liveGestureRef } = useHandPhotoGestures(handControlEnabled, previewCanvasRef);
+
   const bouquetBloomed = useExperienceStore((state) => state.bouquetBloomed);
   const setBouquetBloomed = useExperienceStore((state) => state.setBouquetBloomed);
   const triggerPetalBurst = useExperienceStore((state) => state.triggerPetalBurst);
@@ -66,12 +75,21 @@ export function BouquetScene() {
   useEffect(() => {
     let rafId = 0;
     const startTime = performance.now();
+    let prevNow = startTime;
 
     const updatePositions = (now: number) => {
+      const dt = Math.min(0.05, (now - prevNow) / 1000);
+      prevNow = now;
       const elapsed = reducedMotion ? 0 : (now - startTime) / 1000;
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const isMobile = vw < 640;
+
+      // Hand movement sweeps the photo orbit left/right when hand is open
+      const gesture = liveGestureRef.current;
+      if (gesture.handDetected && !gesture.isPinching) {
+        manualOrbitOffsetRef.current += gesture.handVelocityX * dt * 1.65;
+      }
 
       const radii = [
         { rx: isMobile ? vw * 0.36 : Math.min(vw * 0.26, 300), ry: isMobile ? vh * 0.22 : Math.min(vh * 0.24, 195) },
@@ -79,13 +97,22 @@ export function BouquetScene() {
         { rx: isMobile ? vw * 0.48 : Math.min(vw * 0.44, 530), ry: isMobile ? vh * 0.35 : Math.min(vh * 0.37, 315) },
       ];
 
+      let bestIdx = 0;
+      let bestDepth = -2;
+
       orbitingPhotos.forEach((p, idx) => {
         const el = photoRefs.current[idx];
         if (!el) return;
 
         const r = radii[p.ring] || radii[0];
-        const angle = p.baseAngle + elapsed * p.speed;
+        const dirSign = p.speed >= 0 ? 1 : -1;
+        const angle = p.baseAngle + elapsed * p.speed + manualOrbitOffsetRef.current * dirSign;
         const depth = Math.sin(angle); // -1 (back) to +1 (front)
+
+        if (depth > bestDepth) {
+          bestDepth = depth;
+          bestIdx = idx;
+        }
 
         const rawX = Math.cos(angle) * r.rx;
         const rawY = depth * r.ry * 0.72 + Math.cos(angle) * r.ry * p.tiltPlane;
@@ -100,6 +127,8 @@ export function BouquetScene() {
         el.style.zIndex = depth > 0 ? '2' : '0';
       });
 
+      frontMostPhotoIndexRef.current = bestIdx;
+
       if (!reducedMotion) {
         rafId = requestAnimationFrame(updatePositions);
       }
@@ -107,7 +136,33 @@ export function BouquetScene() {
 
     rafId = requestAnimationFrame(updatePositions);
     return () => cancelAnimationFrame(rafId);
-  }, [orbitingPhotos, reducedMotion]);
+  }, [orbitingPhotos, reducedMotion, liveGestureRef]);
+
+  // Pinch-to-zoom photo in/out when hand control is active
+  useEffect(() => {
+    if (!handControlEnabled) {
+      setZoomedPhotoIndex(null);
+      return;
+    }
+
+    if (handState.handDetected && handState.isPinching) {
+      setZoomedPhotoIndex((prev) => (prev === null ? frontMostPhotoIndexRef.current : prev));
+    } else if (handState.handDetected && !handState.isPinching) {
+      setZoomedPhotoIndex(null);
+    }
+  }, [handControlEnabled, handState.handDetected, handState.isPinching]);
+
+  // Hand swipe left/right switches photo while zoomed in
+  useEffect(() => {
+    if (!handControlEnabled || zoomedPhotoIndex === null || !handState.swipeSeq || orbitingPhotos.length === 0) {
+      return;
+    }
+    const total = orbitingPhotos.length;
+    setZoomedPhotoIndex((prev) => {
+      if (prev === null) return null;
+      return handState.swipeSeq?.dir === 'next' ? (prev + 1) % total : (prev - 1 + total) % total;
+    });
+  }, [handState.swipeSeq, handControlEnabled, zoomedPhotoIndex, orbitingPhotos.length]);
 
   // Automatically bloom the bouquet gracefully shortly after entering the scene
   useEffect(() => {
@@ -251,6 +306,22 @@ export function BouquetScene() {
               </button>
 
               <button
+                onClick={() => {
+                  audioManager.playButtonSfx();
+                  setHandControlEnabled((v) => !v);
+                }}
+                title="Bật/tắt điều khiển ảnh bằng bàn tay (chụm ngón phóng to, lướt tay chuyển ảnh)"
+                className={`py-1.5 px-3 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 border ${
+                  handControlEnabled
+                    ? 'bg-cyan-500/25 text-cyan-200 border-cyan-400/60 shadow-[0_0_12px_rgba(34,211,238,0.4)]'
+                    : 'bg-white/10 text-slate-200 hover:bg-white/20 border-white/15'
+                }`}
+              >
+                <Hand className="w-3.5 h-3.5 text-cyan-300" />
+                <span>{handControlEnabled ? 'Tắt tay' : 'Điều khiển tay'}</span>
+              </button>
+
+              <button
                 onClick={() => setShowControls(false)}
                 title="Ẩn các nút thao tác để xem trọn bó hoa"
                 aria-label="Ẩn nút thao tác"
@@ -276,6 +347,68 @@ export function BouquetScene() {
           )}
         </AnimatePresence>
       </div>
+
+      {/* Hand Gesture Camera Preview & Status */}
+      <AnimatePresence>
+        {handControlEnabled && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.9, y: 10 }}
+            className="fixed top-16 right-4 z-30 glass-panel rounded-2xl p-2 border border-cyan-400/35 shadow-xl pointer-events-auto flex flex-col items-center gap-1.5 max-w-[148px]"
+          >
+            <div className="relative w-24 h-[72px] rounded-xl overflow-hidden bg-slate-950/80 border border-white/10">
+              <canvas ref={previewCanvasRef} width={96} height={72} className="w-full h-full object-cover" />
+              <button
+                type="button"
+                onClick={() => setHandControlEnabled(false)}
+                className="absolute top-1 right-1 w-4 h-4 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80 cursor-pointer"
+                aria-label="Tắt camera điều khiển tay"
+              >
+                <X className="w-2.5 h-2.5" />
+              </button>
+            </div>
+            <p className="text-[10px] font-semibold text-center leading-tight text-cyan-200">
+              {handState.error
+                ? handState.error
+                : handState.isLoading
+                ? 'Đang bật camera...'
+                : !handState.handDetected
+                ? 'Đưa tay trước camera'
+                : handState.isPinching
+                ? '👌 Đang phóng to ảnh'
+                : '🖐 Lướt tay để xoay ảnh'}
+            </p>
+            {!handState.error && (
+              <p className="text-[9px] text-slate-400 text-center leading-tight">
+                👌 Chụm: Phóng to • 🖐 Lướt: Chuyển
+              </p>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Zoomed Photo Focus Overlay (triggered by pinching fingers) */}
+      <AnimatePresence>
+        {zoomedPhotoIndex !== null && orbitingPhotos[zoomedPhotoIndex] && (
+          <motion.div
+            key={orbitingPhotos[zoomedPhotoIndex].id}
+            initial={{ opacity: 0, scale: 0.65 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.65 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+            className="fixed inset-0 z-30 flex items-center justify-center pointer-events-none px-4"
+          >
+            <div className="rounded-2xl p-[3px] bg-gradient-to-b from-white/45 via-purple-300/35 to-pink-300/40 shadow-[0_0_35px_rgba(216,180,254,0.55),0_15px_45px_rgba(0,0,0,0.75)] backdrop-blur-md">
+              <img
+                src={orbitingPhotos[zoomedPhotoIndex].image}
+                alt="Kỷ niệm phóng to"
+                className="max-h-[58vh] w-auto max-w-[82vw] rounded-[13px] object-contain block"
+              />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
