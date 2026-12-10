@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toPng } from 'html-to-image';
 import { 
@@ -9,11 +9,21 @@ import {
   RotateCcw, 
   Feather,
   Send,
-  Star
+  Star,
+  Lock,
+  Unlock,
+  Clock,
+  X
 } from 'lucide-react';
 import { useExperienceStore } from '@/stores/useExperienceStore';
 import { audioManager } from '@/utils/audioManager';
 import { birthdayConfig } from '@/config/birthday.config';
+import { getBirthdayTimeStats } from '@/utils/birthdayTimeMachine';
+import {
+  TIME_CAPSULE_LETTERS,
+  TimeCapsuleLetter,
+  getTimeCapsuleStatus,
+} from '@/utils/timeCapsule';
 
 // Exact proportional base dimensions of vintage-letter-paper.jpg (682 x 1024)
 const LETTER_BASE_WIDTH = 540;
@@ -64,6 +74,19 @@ export function LetterScene() {
   const [isUnsealing, setIsUnsealing] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
+  const [showHiddenQuote, setShowHiddenQuote] = useState(false);
+  const [activeTab, setActiveTab] = useState<'birthday-letter' | 'time-capsule'>('birthday-letter');
+  const [nowTick, setNowTick] = useState(() => new Date());
+  const [openedCapsule, setOpenedCapsule] = useState<TimeCapsuleLetter | null>(null);
+  const [lockedNoticeId, setLockedNoticeId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (activeTab !== 'time-capsule') return;
+    const timer = window.setInterval(() => {
+      setNowTick(new Date());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [activeTab]);
 
   // 3D Tilt interaction (similar to VIP Friendship Pass)
   const [mousePos, setMousePos] = useState({ x: 0.5, y: 0.5 });
@@ -106,6 +129,16 @@ export function LetterScene() {
 
   const setLetterRead = useExperienceStore((state) => state.setLetterRead);
   const nextScene = useExperienceStore((state) => state.nextScene);
+  const timeMachineMode = useExperienceStore((state) => state.timeMachineMode);
+
+  const timeStats = useMemo(
+    () =>
+      getBirthdayTimeStats(
+        birthdayConfig.birthdayDate,
+        birthdayConfig.recipientNickname || birthdayConfig.recipientName
+      ),
+    []
+  );
 
   useEffect(() => {
     const updateScale = () => {
@@ -198,10 +231,177 @@ export function LetterScene() {
         <h2 className="text-xl sm:text-2xl md:text-3xl font-black font-heading tracking-tight bg-gradient-to-r from-pink-300 via-purple-300 to-yellow-300 bg-clip-text text-transparent">
           {birthdayConfig.letter.title}
         </h2>
+
+        {/* Tab switcher: Birthday Letter vs Time Capsule */}
+        <div className="pt-1 flex justify-center">
+          <div className="inline-flex items-center p-1 rounded-full glass-panel border-purple-500/30 text-xs">
+            <button
+              type="button"
+              onClick={() => {
+                audioManager.playButtonSfx();
+                setActiveTab('birthday-letter');
+              }}
+              className={`px-3.5 py-1 rounded-full font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+                activeTab === 'birthday-letter'
+                  ? 'bg-gradient-to-r from-pink-500 to-purple-600 text-white shadow'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <Feather className="w-3 h-3" />
+              <span>Thư 02/12</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                audioManager.playButtonSfx();
+                setActiveTab('time-capsule');
+              }}
+              className={`px-3.5 py-1 rounded-full font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+                activeTab === 'time-capsule'
+                  ? 'bg-gradient-to-r from-cyan-500 to-purple-600 text-white shadow'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <Clock className="w-3 h-3" />
+              <span>Hộp Thời Gian ({TIME_CAPSULE_LETTERS.length})</span>
+            </button>
+          </div>
+        </div>
+
+        {!timeStats.isBirthdayToday && timeMachineMode === 'today' && activeTab === 'birthday-letter' && (
+          <div className="pt-1 flex flex-col items-center">
+            <button
+              type="button"
+              onClick={() => {
+                audioManager.playButtonSfx();
+                setShowHiddenQuote((prev) => !prev);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 border border-cyan-400/30 transition-all cursor-pointer"
+            >
+              <Sparkles className="w-3 h-3 text-yellow-300" />
+              <span>{showHiddenQuote ? 'Ẩn lời nhắn hôm nay' : '✦ Có lời nhắn ẩn cho lần quay lại này'}</span>
+            </button>
+            <AnimatePresence>
+              {showHiddenQuote && (
+                <motion.div
+                  initial={{ opacity: 0, y: -6, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -6, scale: 0.96 }}
+                  transition={{ duration: 0.25 }}
+                  className="mt-2 max-w-md px-3.5 py-2 rounded-xl glass-panel border border-yellow-400/30 text-xs text-yellow-100 leading-relaxed shadow-lg"
+                >
+                  “{timeStats.letterHiddenQuote}”
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        )}
       </motion.div>
 
       {/* Main Content Area */}
       <div className="w-full flex-1 flex items-center justify-center my-auto z-20 overflow-visible">
+        {activeTab === 'time-capsule' ? (
+          <motion.div
+            key="time-capsule-view"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="w-full max-w-2xl mx-auto px-2"
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {TIME_CAPSULE_LETTERS.map((capsule) => {
+                const status = getTimeCapsuleStatus(capsule.unlockDateIso, nowTick);
+                const isShaking = lockedNoticeId === capsule.id;
+
+                return (
+                  <motion.div
+                    key={capsule.id}
+                    animate={isShaking ? { x: [-6, 6, -4, 4, 0] } : {}}
+                    transition={{ duration: 0.35 }}
+                    onClick={() => {
+                      audioManager.playButtonSfx();
+                      if (status.isUnlocked) {
+                        setOpenedCapsule(capsule);
+                      } else {
+                        setLockedNoticeId(capsule.id);
+                        window.setTimeout(() => setLockedNoticeId(null), 1800);
+                      }
+                    }}
+                    className={`group relative rounded-2xl p-5 glass-panel border transition-all cursor-pointer text-left space-y-3 ${
+                      status.isUnlocked
+                        ? 'border-yellow-400/60 hover:border-yellow-300 shadow-[0_0_25px_rgba(250,204,21,0.2)] hover:scale-[1.02]'
+                        : 'border-cyan-400/25 hover:border-cyan-400/50'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-2xl">{capsule.emoji}</span>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                          status.isUnlocked
+                            ? 'bg-yellow-500/20 text-yellow-200 border-yellow-400/40'
+                            : 'bg-slate-800/80 text-cyan-200 border-cyan-400/30'
+                        }`}
+                      >
+                        {status.isUnlocked ? (
+                          <>
+                            <Unlock className="w-3 h-3" /> Đã mở khóa
+                          </>
+                        ) : (
+                          <>
+                            <Lock className="w-3 h-3" /> Đang niêm phong
+                          </>
+                        )}
+                      </span>
+                    </div>
+
+                    <div>
+                      <h3 className="text-base font-bold text-white group-hover:text-yellow-200 transition-colors">
+                        {capsule.title}
+                      </h3>
+                      <p className="text-xs text-slate-300 mt-0.5">{capsule.subtitle}</p>
+                      <p className="text-[11px] text-slate-400 mt-1">
+                        Ngày mở: <span className="text-cyan-300 font-medium">{capsule.unlockLabel}</span>
+                      </p>
+                    </div>
+
+                    {status.isUnlocked ? (
+                      <div className="pt-1">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-yellow-300">
+                          <Sparkles className="w-3.5 h-3.5" /> Nhấn để mở đọc thư mới
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="pt-1 space-y-1.5">
+                        <div className="grid grid-cols-4 gap-1.5 text-center">
+                          {[
+                            { label: 'Ngày', value: status.days },
+                            { label: 'Giờ', value: status.hours },
+                            { label: 'Phút', value: status.minutes },
+                            { label: 'Giây', value: status.seconds },
+                          ].map((unit) => (
+                            <div
+                              key={unit.label}
+                              className="rounded-lg bg-slate-900/80 border border-white/10 py-1.5"
+                            >
+                              <div className="text-sm font-bold text-cyan-300 tabular-nums">
+                                {String(unit.value).padStart(2, '0')}
+                              </div>
+                              <div className="text-[10px] text-slate-400">{unit.label}</div>
+                            </div>
+                          ))}
+                        </div>
+                        {isShaking && (
+                          <p className="text-[11px] text-amber-300 text-center">
+                            ⏳ Chưa tới ngày mở khóa đâu, quay lại sau nha!
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </motion.div>
+                );
+              })}
+            </div>
+          </motion.div>
+        ) : (
         <AnimatePresence mode="wait">
           {!isOpen ? (
             /* REALISTIC 3D COSMIC POSTAL ENVELOPE WITH WAX SEAL */
@@ -497,7 +697,57 @@ export function LetterScene() {
             </motion.div>
           )}
         </AnimatePresence>
+        )}
       </div>
+
+      {/* Unlocked Time Capsule Reader Modal */}
+      <AnimatePresence>
+        {openedCapsule && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
+            onClick={() => setOpenedCapsule(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.92, y: 16 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.92, y: 16 }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-lg glass-panel-glow rounded-3xl p-6 sm:p-8 border border-yellow-400/40 text-left space-y-4 shadow-2xl"
+            >
+              <button
+                type="button"
+                onClick={() => setOpenedCapsule(null)}
+                className="absolute top-4 right-4 p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white cursor-pointer"
+                aria-label="Đóng thư"
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              <div className="flex items-center gap-2 text-xs font-semibold text-yellow-300">
+                <span>{openedCapsule.emoji}</span>
+                <span>HỘP THỜI GIAN ĐÃ MỞ KHÓA • {openedCapsule.unlockLabel}</span>
+              </div>
+
+              <h3 className="text-xl sm:text-2xl font-bold text-white font-heading">
+                {openedCapsule.title}
+              </h3>
+
+              <div className="space-y-3 text-sm text-slate-200 leading-relaxed">
+                <p className="font-semibold text-pink-200">{openedCapsule.salutation}</p>
+                {openedCapsule.paragraphs.map((p, idx) => (
+                  <p key={idx}>{p}</p>
+                ))}
+                <p className="pt-2 font-semibold text-yellow-300 text-right">
+                  {openedCapsule.signature}
+                </p>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Bottom Action: Proceed to Grand Finale */}
       <div className="pt-1.5 z-20 shrink-0">

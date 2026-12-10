@@ -1,9 +1,11 @@
-import { useMemo } from 'react';
-import { motion } from 'framer-motion';
-import { Sparkles, ArrowRight } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Sparkles, ArrowRight, Shuffle, X, Maximize2 } from 'lucide-react';
 import { useExperienceStore } from '@/stores/useExperienceStore';
 import { birthdayConfig, MemoryItem } from '@/config/birthday.config';
 import { audioManager } from '@/utils/audioManager';
+import { drawDailyMemory, DailyMemoryDraw } from '@/utils/dailyMemoryFortune';
+import { triggerBirthdayConfetti } from '@/components/effects/ConfettiBurst';
 
 interface TravelRowProps {
   items: MemoryItem[];
@@ -57,8 +59,25 @@ function TravelRow({ items, direction, onCardClick, floatClass }: TravelRowProps
 export function MemoryScene() {
   const setActiveMemoryId = useExperienceStore((state) => state.setActiveMemoryId);
   const nextScene = useExperienceStore((state) => state.nextScene);
+  const [dailyDraw, setDailyDraw] = useState<DailyMemoryDraw | null>(null);
+  const [isFortuneOpen, setIsFortuneOpen] = useState(false);
 
   const memories = birthdayConfig.memories;
+
+  const drawnMemory = useMemo(
+    () => (dailyDraw ? memories.find((m) => m.id === dailyDraw.memoryId) ?? null : null),
+    [dailyDraw, memories]
+  );
+
+  const handleDrawDailyMemory = (forceNew = false) => {
+    audioManager.playChimeCelebration();
+    const result = drawDailyMemory(memories, new Date(), forceNew);
+    if (result) {
+      setDailyDraw(result);
+      setIsFortuneOpen(true);
+      triggerBirthdayConfetti();
+    }
+  };
 
   // Split memories into 3 alternating rows
   const { row1, row2, row3 } = useMemo(() => {
@@ -138,7 +157,16 @@ export function MemoryScene() {
       </div>
 
       {/* Bottom Action */}
-      <div className="pt-2 z-20">
+      <div className="pt-2 z-20 flex flex-wrap items-center justify-center gap-2.5 px-4">
+        <button
+          type="button"
+          onClick={() => handleDrawDailyMemory(false)}
+          className="px-4 py-2.5 rounded-2xl glass-panel border border-cyan-400/40 text-cyan-200 hover:text-white hover:border-cyan-300 font-semibold text-xs sm:text-sm tracking-wide shadow-lg hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
+        >
+          <Sparkles className="w-4 h-4 text-yellow-300" />
+          <span>✦ Rút một kỷ niệm hôm nay</span>
+        </button>
+
         <button
           onClick={handleNext}
           className="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 text-white font-semibold text-xs sm:text-sm tracking-wider uppercase shadow-lg glow-gold hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
@@ -147,6 +175,82 @@ export function MemoryScene() {
           <ArrowRight className="w-4 h-4" />
         </button>
       </div>
+
+      {/* Daily Memory & Fortune Modal */}
+      <AnimatePresence>
+        {isFortuneOpen && drawnMemory && dailyDraw && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
+            onClick={() => setIsFortuneOpen(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.88, y: 20, rotateX: 8 }}
+              animate={{ scale: 1, y: 0, rotateX: 0 }}
+              exit={{ scale: 0.9, y: 16 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-md glass-panel-glow rounded-3xl p-5 sm:p-6 border border-cyan-400/40 shadow-2xl space-y-4 text-center"
+            >
+              <button
+                type="button"
+                onClick={() => setIsFortuneOpen(false)}
+                className="absolute top-3.5 right-3.5 p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white cursor-pointer"
+                aria-label="Đóng thẻ kỷ niệm"
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-cyan-500/20 text-cyan-200 border border-cyan-400/30">
+                <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
+                THÔNG ĐIỆP VŨ TRỤ HÔM NAY
+              </div>
+
+              <div className="relative rounded-2xl overflow-hidden border border-white/20 bg-slate-950/60 max-h-64 flex items-center justify-center">
+                <img
+                  src={drawnMemory.image}
+                  alt={drawnMemory.title}
+                  className="max-h-64 w-auto object-contain mx-auto"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-white font-heading">{drawnMemory.title}</h3>
+              </div>
+
+              <div className="rounded-2xl bg-gradient-to-r from-purple-500/20 via-pink-500/15 to-cyan-500/20 border border-yellow-400/30 p-3.5">
+                <p className="text-xs sm:text-sm text-yellow-100 font-medium leading-relaxed">
+                  “{dailyDraw.fortune}”
+                </p>
+              </div>
+
+              <div className="flex items-center justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => handleDrawDailyMemory(true)}
+                  className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <Shuffle className="w-3.5 h-3.5" />
+                  <span>Rút thẻ khác</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsFortuneOpen(false);
+                    setActiveMemoryId(drawnMemory.id);
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-500 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer hover:opacity-95 transition-opacity"
+                >
+                  <Maximize2 className="w-3.5 h-3.5" />
+                  <span>Xem ảnh lớn</span>
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

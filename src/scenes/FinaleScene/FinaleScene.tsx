@@ -1,17 +1,28 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, RotateCcw, Heart, Stars, Share2, Images, X, Check } from 'lucide-react';
+import { Sparkles, RotateCcw, Heart, Stars, Share2, Images, X, Check, Clock } from 'lucide-react';
 import { useExperienceStore } from '@/stores/useExperienceStore';
 import { triggerStarShower } from '@/components/effects/ConfettiBurst';
 import { audioManager } from '@/utils/audioManager';
 import { birthdayConfig } from '@/config/birthday.config';
+import { getBirthdayTimeStats } from '@/utils/birthdayTimeMachine';
 
 const DEFAULT_FINALE_AVATAR = '/images/memories/my_lam_finale.jpg';
 
 export function FinaleScene() {
   const resetExperience = useExperienceStore((state) => state.resetExperience);
+  const timeMachineMode = useExperienceStore((state) => state.timeMachineMode);
   const [selectedAvatar, setSelectedAvatar] = useState(DEFAULT_FINALE_AVATAR);
   const [isAvatarPickerOpen, setIsAvatarPickerOpen] = useState(false);
+
+  const timeStats = useMemo(
+    () =>
+      getBirthdayTimeStats(
+        birthdayConfig.birthdayDate,
+        birthdayConfig.recipientNickname || birthdayConfig.recipientName
+      ),
+    []
+  );
 
   useEffect(() => {
     // Trigger celebratory star shower on mounting
@@ -106,6 +117,20 @@ export function FinaleScene() {
         <p className="text-slate-200 text-xs sm:text-sm md:text-base max-w-lg mx-auto leading-relaxed">
           {birthdayConfig.finale.subheading}
         </p>
+
+        {/* Post-birthday milestone pill */}
+        {!timeStats.isBirthdayToday && timeMachineMode === 'today' && (
+          <div className="inline-flex flex-wrap items-center justify-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-cyan-400/30 text-xs text-cyan-200">
+            <Clock className="w-3.5 h-3.5 text-yellow-300" />
+            <span>
+              Ngày thứ <strong className="text-yellow-300">{timeStats.daysSinceLastBirthday}</strong> sau sinh nhật tuổi {timeStats.currentAge}
+            </span>
+            <span className="text-slate-500">•</span>
+            <span>
+              Còn <strong className="text-cyan-300">{timeStats.daysUntilNextBirthday} ngày</strong> tới tuổi {timeStats.nextAge}
+            </span>
+          </div>
+        )}
 
         {/* Highlight Card for Recipient */}
         <div className="pt-2">

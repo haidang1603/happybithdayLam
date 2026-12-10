@@ -1,6 +1,24 @@
 import { create } from 'zustand';
+import type { CosmicMood } from '@/utils/cosmicMood';
+
+const MOOD_STORAGE_KEY = 'galaxy-cosmic-mood';
+
+function loadInitialMood(): CosmicMood {
+  try {
+    if (typeof window !== 'undefined') {
+      const saved = window.localStorage.getItem(MOOD_STORAGE_KEY);
+      if (saved === 'auto' || saved === 'galaxy' || saved === 'snow' || saved === 'meteor' || saved === 'dawn') {
+        return saved;
+      }
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return 'auto';
+}
 
 export type SceneId = 'portal' | 'cake' | 'memories' | 'gift' | 'bouquet' | 'letter' | 'finale';
+export type TimeMachineMode = 'today' | 'birthday';
 
 export interface SceneMeta {
   id: SceneId;
@@ -41,6 +59,12 @@ interface ExperienceState {
   
   // Lightbox
   activeMemoryId: string | null;
+
+  // Time Machine Mode ('today' shows post-birthday stats, 'birthday' replays original 02/12 vibe)
+  timeMachineMode: TimeMachineMode;
+
+  // Cosmic Mood ('auto' | 'galaxy' | 'snow' | 'meteor' | 'dawn')
+  cosmicMood: CosmicMood;
   
   // Actions
   setScene: (scene: SceneId) => void;
@@ -61,6 +85,8 @@ interface ExperienceState {
   setReducedMotion: (reduced: boolean) => void;
   setWebGLSupported: (supported: boolean) => void;
   setActiveMemoryId: (id: string | null) => void;
+  setTimeMachineMode: (mode: TimeMachineMode) => void;
+  setCosmicMood: (mood: CosmicMood) => void;
   resetExperience: () => void;
 }
 
@@ -83,6 +109,8 @@ export const useExperienceStore = create<ExperienceState>((set, get) => ({
   webGLSupported: true,
   
   activeMemoryId: null,
+  timeMachineMode: 'today',
+  cosmicMood: loadInitialMood(),
   
   setScene: (scene) => set({ currentScene: scene }),
   
@@ -129,6 +157,19 @@ export const useExperienceStore = create<ExperienceState>((set, get) => ({
   setWebGLSupported: (supported) => set({ webGLSupported: supported }),
   
   setActiveMemoryId: (id) => set({ activeMemoryId: id }),
+
+  setTimeMachineMode: (mode) => set({ timeMachineMode: mode }),
+
+  setCosmicMood: (mood) => {
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(MOOD_STORAGE_KEY, mood);
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+    set({ cosmicMood: mood });
+  },
   
   resetExperience: () => set({
     currentScene: 'portal',
@@ -139,6 +180,8 @@ export const useExperienceStore = create<ExperienceState>((set, get) => ({
     petalBurstCount: 0,
     letterRead: false,
     activeMemoryId: null,
+  timeMachineMode: 'today',
+  cosmicMood: loadInitialMood(),
   }),
 }));
 
