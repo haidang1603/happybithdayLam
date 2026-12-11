@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { resolveCosmicMood } from '@/utils/cosmicMood';
 import { getTimeCapsuleStatus } from '@/utils/timeCapsule';
-import { drawDailyMemory, getTodayDateKey } from '@/utils/dailyMemoryFortune';
+import { DAILY_FORTUNES, drawDailyMemory, getTodayDateKey } from '@/utils/dailyMemoryFortune';
 import { birthdayConfig } from '@/config/birthday.config';
 
 describe('Cosmic Mood', () => {
@@ -41,5 +41,12 @@ describe('Daily Memory Fortune', () => {
     expect(draw?.dateKey).toBe(getTodayDateKey(today));
     expect(birthdayConfig.memories.some((m) => m.id === draw?.memoryId)).toBe(true);
     expect(draw?.fortune.length).toBeGreaterThan(10);
+  });
+
+  it('uses "Lam" instead of standalone "chú" in all daily fortunes', () => {
+    const standaloneChuPattern = /(^|[\s—–-])chú([\s.,!?]|$)/i;
+    DAILY_FORTUNES.forEach((fortune) => {
+      expect(standaloneChuPattern.test(fortune)).toBe(false);
+    });
   });
 });
