@@ -56,7 +56,7 @@ export const CHEER_QUOTES: CompanionMessage[] = [
     expression: 'excited',
   },
   {
-    text: 'Thỉnh thoảng nhớ rủ anh đi ăn lẩu hoặc trà sữa cho đỡ tụt mood nha chú 🍲',
+    text: 'Thỉnh thoảng nhớ rủ anh đi ăn lẩu hoặc trà sữa cho đỡ tụt mood nha Lam 🍲',
     expression: 'pout',
   },
   {
@@ -80,7 +80,7 @@ export const CHEER_QUOTES: CompanionMessage[] = [
     expression: 'happy',
   },
   {
-    text: 'Này, xoa đầu thế này đủ nạp lại năng lượng cho ngày hôm nay chưa chú? ✦',
+    text: 'Này, xoa đầu thế này đủ nạp lại năng lượng cho ngày hôm nay chưa Lam? ✦',
     expression: 'blush',
   },
   {
@@ -95,11 +95,11 @@ const EASTER_EGG_PAT_RESPONSES: CompanionMessage[] = [
     expression: 'blush',
   },
   {
-    text: 'Rối hết cả tóc của anh rồi nè, đền đi nha chú!',
+    text: 'Rối hết cả tóc của anh rồi nè, đền đi nha Lam!',
     expression: 'pout',
   },
   {
-    text: 'Nạp đủ vitamin xoa đầu chưa chú? Vậy giờ đi dạo tiếp qua các vì sao nha ✨',
+    text: 'Nạp đủ vitamin xoa đầu chưa Lam? Vậy giờ đi dạo tiếp qua các vì sao nha ✨',
     expression: 'excited',
   },
 ];
@@ -109,18 +109,18 @@ export function getSceneCompanionMessage(ctx: CompanionContext): CompanionMessag
     case 'portal': {
       if (ctx.isBirthdayToday) {
         return {
-          text: 'Chúc mừng sinh nhật chú! Sẵn sàng đi dạo một vòng vũ trụ cùng anh chưa? ✨',
+          text: 'Chúc mừng sinh nhật Lam! Sẵn sàng đi dạo một vòng vũ trụ cùng anh chưa? ✨',
           expression: 'excited',
         };
       }
       if (ctx.timeMachineMode === 'birthday') {
         return {
-          text: 'Đang tua lại không khí ngày 02/12 rồi nè! Cùng bước qua cổng nhé chú.',
+          text: 'Đang tua lại không khí ngày 02/12 rồi nè! Cùng bước qua cổng nhé Lam.',
           expression: 'happy',
         };
       }
       return {
-        text: 'Chào chú! Bất cứ hôm nào ghé lại đây, anh cũng ở sẵn cùng chú đi dạo một vòng vũ trụ.',
+        text: 'Chào Lam! Bất cứ hôm nào ghé lại đây, anh cũng ở sẵn cùng chú đi dạo một vòng vũ trụ.',
         expression: 'calm',
       };
     }
@@ -133,7 +133,7 @@ export function getSceneCompanionMessage(ctx: CompanionContext): CompanionMessag
         };
       }
       return {
-        text: 'Nhắm mắt ước một điều thật chân thành rồi bấm thổi nến nha chú!',
+        text: 'Nhắm mắt ước một điều thật chân thành rồi bấm thổi nến nha Lam!',
         expression: 'calm',
       };
     }
@@ -161,7 +161,7 @@ export function getSceneCompanionMessage(ctx: CompanionContext): CompanionMessag
     case 'bouquet': {
       if (ctx.petalBurstCount > 0) {
         return {
-          text: 'Cánh hoa bay rợp trời luôn kìa! Đẹp thật sự luôn đó chú 🌸',
+          text: 'Cánh hoa bay rợp trời luôn kìa! Đẹp thật sự luôn đó Lam 🌸',
           expression: 'excited',
         };
       }
@@ -172,7 +172,7 @@ export function getSceneCompanionMessage(ctx: CompanionContext): CompanionMessag
         };
       }
       return {
-        text: 'Chạm vào bó hoa để đánh thức từng cánh hoa bung nở nào chú!',
+        text: 'Chạm vào bó hoa để đánh thức từng cánh hoa bung nở nào Lam!',
         expression: 'calm',
       };
     }
@@ -197,7 +197,7 @@ export function getSceneCompanionMessage(ctx: CompanionContext): CompanionMessag
 export function getPatCompanionResponse(patCount: number): CompanionMessage {
   if (patCount <= 1) {
     return {
-      text: 'Ơ kìa, vỗ đầu là rối tóc anh mất đó chú…',
+      text: 'Ơ kìa, vỗ đầu là rối tóc anh mất đó Lam…',
       expression: 'pout',
     };
   }
@@ -209,7 +209,7 @@ export function getPatCompanionResponse(patCount: number): CompanionMessage {
   }
   if (patCount === 3) {
     return {
-      text: 'Hơi ngại đó nha chú… đừng nhìn kỹ quá, mặt anh sắp đỏ rồi kìa.',
+      text: 'Hơi ngại đó nha Lam… đừng nhìn kỹ quá, mặt anh sắp đỏ rồi kìa.',
       expression: 'blush',
     };
   }

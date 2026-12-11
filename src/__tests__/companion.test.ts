@@ -108,18 +108,14 @@ describe('Cosmic Companion (Đăng)', () => {
     expect(seen.size).toBe(CHEER_QUOTES.length);
   });
 
-  it('consistently uses anh-chú pronouns and never addresses as Lam', () => {
-    const lamPattern = /\bLam\b/;
-    const chuPattern = /(^|[\s—–-])chú([\s.,!?…]|$)/i;
+  it('uses Lam when chú would end a sentence while keeping mid-sentence chú', () => {
+    const sentenceEndingChuPattern = /(^|\s)chú(?=\s*[.!?…]|\s*(?:[^\p{L}\p{N},;:-]+\s*)*$)/iu;
 
     const scenes: SceneId[] = ['portal', 'cake', 'memories', 'gift', 'bouquet', 'letter', 'finale'];
     const allTexts: string[] = [];
 
     scenes.forEach((scene) => {
-      const baseMsg = getSceneCompanionMessage({ ...BASE_CONTEXT, scene }).text;
-      expect(chuPattern.test(baseMsg)).toBe(true);
-      allTexts.push(baseMsg);
-
+      allTexts.push(getSceneCompanionMessage({ ...BASE_CONTEXT, scene }).text);
       allTexts.push(
         getSceneCompanionMessage({
           ...BASE_CONTEXT,
@@ -135,18 +131,20 @@ describe('Cosmic Companion (Đăng)', () => {
     });
 
     for (let pat = 1; pat <= 8; pat++) {
-      const patMsg = getPatCompanionResponse(pat).text;
-      expect(chuPattern.test(patMsg)).toBe(true);
-      allTexts.push(patMsg);
+      allTexts.push(getPatCompanionResponse(pat).text);
     }
 
     CHEER_QUOTES.forEach((q) => {
-      expect(chuPattern.test(q.text)).toBe(true);
       allTexts.push(q.text);
     });
 
     allTexts.forEach((text) => {
-      expect(lamPattern.test(text)).toBe(false);
+      expect(sentenceEndingChuPattern.test(text)).toBe(false);
     });
+
+    const portalMsg = getSceneCompanionMessage({ ...BASE_CONTEXT, scene: 'portal' }).text;
+    expect(portalMsg).toContain('Chào Lam!');
+    expect(portalMsg).toContain('cùng chú');
+    expect(getSceneCompanionMessage({ ...BASE_CONTEXT, scene: 'letter' }).text).toContain('cho chú');
   });
 });
