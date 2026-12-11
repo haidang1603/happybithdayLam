@@ -9,6 +9,7 @@ import { audioManager } from '@/utils/audioManager';
 import { DangAvatarSvg } from './DangAvatarSvg';
 import {
   COMPANION_NAME,
+  COMPANION_SPRITES,
   getNextCheerQuote,
   getPatCompanionResponse,
   getSceneCompanionMessage,
@@ -100,6 +101,15 @@ export function CosmicCompanion() {
   const isBubbleOpen =
     !isMinimized &&
     !(hiddenFor?.triggerKey === triggerKey && hiddenFor.token === activeToken);
+
+  // Preload all 5 expression sprites once for instant swap
+  useEffect(() => {
+    const uniqueUrls = new Set(Object.values(COMPANION_SPRITES));
+    uniqueUrls.forEach((src) => {
+      const img = new Image();
+      img.src = src;
+    });
+  }, []);
 
   // Auto-hide speech bubble after timeout without synchronous setState in effects
   useEffect(() => {
@@ -361,7 +371,7 @@ export function CosmicCompanion() {
                   mood={resolvedMood}
                   patTrigger={patTrigger}
                   reducedMotion={reducedMotion}
-                  className="w-16 h-16 sm:w-20 sm:h-20 transition-transform group-hover:scale-105"
+                  className="w-20 h-20 sm:w-24 sm:h-24 transition-transform group-hover:scale-105"
                 />
 
                 <span className="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full glass-dock text-[10px] font-semibold text-slate-200 border border-purple-400/30 shadow-md font-heading">

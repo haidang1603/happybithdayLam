@@ -2,10 +2,12 @@ import { describe, it, expect } from 'vitest';
 import {
   CHEER_QUOTES,
   COMPANION_NAME,
+  COMPANION_SPRITES,
   getNextCheerQuote,
   getPatCompanionResponse,
   getSceneCompanionMessage,
   type CompanionContext,
+  type CompanionExpression,
 } from '@/features/companion/companionData';
 import type { SceneId } from '@/stores/useExperienceStore';
 
@@ -21,8 +23,20 @@ const BASE_CONTEXT: CompanionContext = {
 };
 
 describe('Cosmic Companion (Đăng)', () => {
-  it('uses Đăng as companion name', () => {
+  it('uses Đăng as companion name and maps every expression to a cutout sprite', () => {
     expect(COMPANION_NAME).toBe('Đăng');
+    const expressions: CompanionExpression[] = [
+      'calm',
+      'happy',
+      'blush',
+      'excited',
+      'quiet',
+      'pout',
+      'sleepy',
+    ];
+    expressions.forEach((expr) => {
+      expect(COMPANION_SPRITES[expr]).toMatch(/^\/images\/companion\/dang-.*\.png$/);
+    });
   });
 
   it('returns distinct contextual messages across all 7 scenes and key milestones', () => {
@@ -66,8 +80,8 @@ describe('Cosmic Companion (Đăng)', () => {
     expect(finale.expression).toBe('happy');
   });
 
-  it('progresses pat responses from happy to blush and cycles Easter eggs', () => {
-    expect(getPatCompanionResponse(1).expression).toBe('happy');
+  it('progresses pat responses from pout to happy to blush and cycles Easter eggs', () => {
+    expect(getPatCompanionResponse(1).expression).toBe('pout');
     expect(getPatCompanionResponse(2).expression).toBe('happy');
     expect(getPatCompanionResponse(3).expression).toBe('blush');
     expect(getPatCompanionResponse(4).expression).toBe('blush');
@@ -76,6 +90,7 @@ describe('Cosmic Companion (Đăng)', () => {
     const egg6 = getPatCompanionResponse(6);
     const egg7 = getPatCompanionResponse(7);
     const egg8 = getPatCompanionResponse(8);
+    expect(egg6.expression).toBe('pout');
     expect(egg5.text).not.toBe(egg6.text);
     expect(egg6.text).not.toBe(egg7.text);
     expect(egg8.text).toBe(egg5.text);

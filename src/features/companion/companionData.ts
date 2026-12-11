@@ -6,6 +6,7 @@ export type CompanionExpression =
   | 'blush'
   | 'excited'
   | 'quiet'
+  | 'pout'
   | 'sleepy';
 
 export interface CompanionMessage {
@@ -27,6 +28,16 @@ export interface CompanionContext {
 
 export const COMPANION_NAME = 'Đăng';
 
+export const COMPANION_SPRITES: Record<CompanionExpression, string> = {
+  calm: '/images/companion/dang-calm.png',
+  sleepy: '/images/companion/dang-calm.png',
+  happy: '/images/companion/dang-happy.png',
+  excited: '/images/companion/dang-happy.png',
+  quiet: '/images/companion/dang-quiet.png',
+  blush: '/images/companion/dang-blush.png',
+  pout: '/images/companion/dang-pout.png',
+};
+
 export const CHEER_QUOTES: CompanionMessage[] = [
   {
     text: 'Hôm nay của chú thế nào? Nhớ uống đủ nước và đừng thức khuya quá nha ✨',
@@ -46,7 +57,7 @@ export const CHEER_QUOTES: CompanionMessage[] = [
   },
   {
     text: 'Thỉnh thoảng nhớ rủ anh đi ăn lẩu hoặc trà sữa cho đỡ tụt mood nha chú 🍲',
-    expression: 'happy',
+    expression: 'pout',
   },
   {
     text: 'Mọi cố gắng thầm lặng của chú rồi sẽ nở hoa rực rỡ đúng lúc nhất 🌸',
@@ -61,8 +72,8 @@ export const CHEER_QUOTES: CompanionMessage[] = [
     expression: 'excited',
   },
   {
-    text: 'Chú đừng ôm hết áp lực một mình nhé, có chuyện gì cứ nhắn thẳng cho anh biết liền.',
-    expression: 'calm',
+    text: 'Chú đừng thức khuya quá nha, anh mà phát hiện là giận đó 🌙',
+    expression: 'pout',
   },
   {
     text: 'Hôm nay bầu trời có ra sao thì chú vẫn xứng đáng nhận được thật nhiều niềm vui 💫',
@@ -84,8 +95,8 @@ const EASTER_EGG_PAT_RESPONSES: CompanionMessage[] = [
     expression: 'blush',
   },
   {
-    text: 'Rối hết cả tóc của anh rồi nè, nhưng mà không sao, chú vui là được!',
-    expression: 'happy',
+    text: 'Rối hết cả tóc của anh rồi nè, đền đi nha chú!',
+    expression: 'pout',
   },
   {
     text: 'Nạp đủ vitamin xoa đầu chưa chú? Vậy giờ đi dạo tiếp qua các vì sao nha ✨',
@@ -187,7 +198,7 @@ export function getPatCompanionResponse(patCount: number): CompanionMessage {
   if (patCount <= 1) {
     return {
       text: 'Ơ kìa, vỗ đầu là rối tóc anh mất đó chú…',
-      expression: 'happy',
+      expression: 'pout',
     };
   }
   if (patCount === 2) {
