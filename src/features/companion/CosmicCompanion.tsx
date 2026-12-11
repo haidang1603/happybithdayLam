@@ -92,7 +92,6 @@ export function CosmicCompanion() {
   const [patCount, setPatCount] = useState(0);
   const [patTrigger, setPatTrigger] = useState(0);
   const [cheerIndex, setCheerIndex] = useState(0);
-  const [isBlinking, setIsBlinking] = useState(false);
   const [particles, setParticles] = useState<FloatingParticle[]>([]);
 
   const hasMatchingOverride = manualOverride?.triggerKey === triggerKey;
@@ -115,31 +114,6 @@ export function CosmicCompanion() {
 
     return () => window.clearTimeout(timer);
   }, [isBubbleOpen, hasMatchingOverride, activeMessage.autoHideMs, triggerKey, activeToken]);
-
-  // Natural blinking loop
-  useEffect(() => {
-    if (reducedMotion || isMinimized) return;
-
-    let blinkTimeoutId = 0;
-    let openTimeoutId = 0;
-
-    const queueBlink = () => {
-      const waitMs = 3200 + Math.floor(Math.random() * 1700);
-      blinkTimeoutId = window.setTimeout(() => {
-        setIsBlinking(true);
-        openTimeoutId = window.setTimeout(() => {
-          setIsBlinking(false);
-          queueBlink();
-        }, 140);
-      }, waitMs);
-    };
-
-    queueBlink();
-    return () => {
-      window.clearTimeout(blinkTimeoutId);
-      window.clearTimeout(openTimeoutId);
-    };
-  }, [reducedMotion, isMinimized]);
 
   const spawnPatParticles = useCallback(() => {
     const symbols = ['✨', '♡', '✦'];
@@ -198,7 +172,7 @@ export function CosmicCompanion() {
     audioManager.playCompanionPatSfx();
     setIsMinimized(false);
     showManualMessage({
-      text: 'Anh dậy rồi nè! Đi tiếp cùng Lam nhé ✨',
+      text: 'Anh dậy rồi nè! Đi tiếp cùng chú nhé ✨',
       expression: 'happy',
     });
   }, [showManualMessage]);
@@ -252,18 +226,17 @@ export function CosmicCompanion() {
             onClick={handleWakeUp}
             whileHover={reducedMotion ? undefined : { scale: 1.06 }}
             whileTap={{ scale: 0.94 }}
-            className="glass-dock rounded-full p-1.5 pr-3 border border-purple-400/35 shadow-xl flex items-center gap-1.5 cursor-pointer group"
+            className="glass-dock rounded-full p-1.5 pr-3 border border-purple-400/35 shadow-xl flex items-center gap-2 cursor-pointer group"
             title={`Đánh thức ${COMPANION_NAME}`}
             aria-label={`Đánh thức ${COMPANION_NAME}`}
           >
-            <div className="w-9 h-9 rounded-full bg-slate-900/80 border border-white/10 overflow-hidden flex items-center justify-center">
-              <DangAvatarSvg
-                expression="sleepy"
-                mood={resolvedMood}
-                reducedMotion={reducedMotion}
-                className="w-10 h-11 translate-y-1"
-              />
-            </div>
+            <DangAvatarSvg
+              expression="sleepy"
+              mood={resolvedMood}
+              reducedMotion={reducedMotion}
+              compact
+              className="w-9 h-9"
+            />
             <span className="text-[11px] font-semibold text-slate-200 group-hover:text-white font-heading">
               {COMPANION_NAME} zZ
             </span>
@@ -335,7 +308,7 @@ export function CosmicCompanion() {
               )}
             </AnimatePresence>
 
-            {/* Draggable Chibi Avatar Button */}
+            {/* Draggable Avatar Button */}
             <div className="relative flex flex-col items-center">
               {/* Floating Pat Particles */}
               <div className="absolute -top-2 left-1/2 -translate-x-1/2 pointer-events-none">
@@ -361,19 +334,14 @@ export function CosmicCompanion() {
                 animate={
                   reducedMotion
                     ? undefined
-                    : patTrigger > 0
+                    : musicPlaying
                       ? {
-                          y: [0, -6, 0],
-                          rotate: musicPlaying ? [-2, 2, -2] : 0,
+                          y: [0, -5, 0],
+                          rotate: [-1.5, 1.5, -1.5],
                         }
-                      : musicPlaying
-                        ? {
-                            y: [0, -5, 0],
-                            rotate: [-1.5, 1.5, -1.5],
-                          }
-                        : {
-                            y: [0, -4, 0],
-                          }
+                      : {
+                          y: [0, -4, 0],
+                        }
                 }
                 transition={
                   reducedMotion
@@ -384,20 +352,19 @@ export function CosmicCompanion() {
                       }
                 }
                 whileTap={{ scale: 0.94 }}
-                className="relative cursor-grab active:cursor-grabbing focus:outline-none group"
+                className="relative flex flex-col items-center cursor-grab active:cursor-grabbing focus:outline-none group"
                 title={`Chạm để tương tác hoặc kéo ${COMPANION_NAME} đi chỗ khác`}
                 aria-label={`Nhân vật đồng hành ${COMPANION_NAME}`}
               >
                 <DangAvatarSvg
                   expression={activeMessage.expression}
                   mood={resolvedMood}
-                  isBlinking={isBlinking}
                   patTrigger={patTrigger}
                   reducedMotion={reducedMotion}
-                  className="w-18 h-20 sm:w-22 sm:h-24 drop-shadow-[0_8px_18px_rgba(109,74,255,0.45)] transition-transform group-hover:scale-105"
+                  className="w-16 h-16 sm:w-20 sm:h-20 transition-transform group-hover:scale-105"
                 />
 
-                <span className="mt-0.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full glass-dock text-[10px] font-semibold text-slate-200 border border-purple-400/30 shadow-md font-heading">
+                <span className="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full glass-dock text-[10px] font-semibold text-slate-200 border border-purple-400/30 shadow-md font-heading">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                   {COMPANION_NAME}
                 </span>
