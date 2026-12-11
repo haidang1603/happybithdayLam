@@ -235,6 +235,37 @@ class CosmicAudioManager {
     }
   }
 
+  public playCompanionPatSfx() {
+    try {
+      this.initContext();
+      if (!this.ctx || !this.sfxGain || this.isMuted) return;
+
+      const now = this.ctx.currentTime;
+      const notes = [659.25, 880]; // E5 -> A5 gentle warm chime
+      notes.forEach((freq, idx) => {
+        if (!this.ctx || !this.sfxGain) return;
+        const start = now + idx * 0.08;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(0.09, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.26);
+
+        osc.connect(gain);
+        gain.connect(this.sfxGain);
+
+        osc.start(start);
+        osc.stop(start + 0.28);
+      });
+    } catch (e) {
+      console.warn('Audio sfx error', e);
+    }
+  }
+
   /**
    * Ambient Cosmic Lofi / Music Box Synthesizer
    * Plays a dreamy, comforting cosmic rendition of Happy Birthday & star chords.

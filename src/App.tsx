@@ -6,6 +6,7 @@ import { FloatingNav } from '@/components/navigation/FloatingNav';
 import { MusicPlayer } from '@/features/music-player/MusicPlayer';
 import { AccessibilityBar } from '@/components/ui/AccessibilityBar';
 import { MemoryLightbox } from '@/features/memories/MemoryLightbox';
+import { CosmicCompanion } from '@/features/companion/CosmicCompanion';
 
 // Scenes
 import { GalaxyPortalScene } from '@/scenes/GalaxyPortal/GalaxyPortalScene';
@@ -57,6 +58,7 @@ export default function App() {
       <MusicPlayer />
       <AccessibilityBar />
       <FloatingNav />
+      <CosmicCompanion />
 
       {/* Fullscreen Photo Lightbox Modal */}
       <MemoryLightbox />
