@@ -3,9 +3,11 @@ import {
   CHEER_QUOTES,
   COMPANION_NAME,
   COMPANION_SPRITES,
+  WAKE_UP_MESSAGES,
   getNextCheerQuote,
   getPatCompanionResponse,
   getSceneCompanionMessage,
+  getWakeUpCompanionMessage,
   type CompanionContext,
   type CompanionExpression,
 } from '@/features/companion/companionData';
@@ -33,10 +35,14 @@ describe('Cosmic Companion (Đăng)', () => {
       'quiet',
       'pout',
       'sleepy',
+      'sulk',
+      'plead',
+      'approve',
     ];
     expressions.forEach((expr) => {
       expect(COMPANION_SPRITES[expr]).toMatch(/^\/images\/companion\/dang-.*\.png$/);
     });
+    expect(new Set(Object.values(COMPANION_SPRITES)).size).toBe(8);
   });
 
   it('returns distinct contextual messages across all 7 scenes and key milestones', () => {
@@ -50,6 +56,7 @@ describe('Cosmic Companion (Đăng)', () => {
     const cakeBefore = getSceneCompanionMessage({ ...BASE_CONTEXT, scene: 'cake', candleBlown: false });
     const cakeAfter = getSceneCompanionMessage({ ...BASE_CONTEXT, scene: 'cake', candleBlown: true });
     expect(cakeBefore.text).not.toBe(cakeAfter.text);
+    expect(cakeBefore.expression).toBe('plead');
     expect(cakeAfter.expression).toBe('happy');
 
     const memories = getSceneCompanionMessage({ ...BASE_CONTEXT, scene: 'memories' });
@@ -58,7 +65,7 @@ describe('Cosmic Companion (Đăng)', () => {
     const giftBefore = getSceneCompanionMessage({ ...BASE_CONTEXT, scene: 'gift', giftOpened: false });
     const giftAfter = getSceneCompanionMessage({ ...BASE_CONTEXT, scene: 'gift', giftOpened: true });
     expect(giftBefore.expression).toBe('excited');
-    expect(giftAfter.expression).toBe('happy');
+    expect(giftAfter.expression).toBe('approve');
 
     const bouquetBud = getSceneCompanionMessage({ ...BASE_CONTEXT, scene: 'bouquet', bouquetBloomed: false });
     const bouquetBloomed = getSceneCompanionMessage({ ...BASE_CONTEXT, scene: 'bouquet', bouquetBloomed: true });
@@ -90,22 +97,60 @@ describe('Cosmic Companion (Đăng)', () => {
     const egg6 = getPatCompanionResponse(6);
     const egg7 = getPatCompanionResponse(7);
     const egg8 = getPatCompanionResponse(8);
-    expect(egg6.expression).toBe('pout');
-    expect(egg5.text).not.toBe(egg6.text);
-    expect(egg6.text).not.toBe(egg7.text);
-    expect(egg8.text).toBe(egg5.text);
+    const egg9 = getPatCompanionResponse(9);
+    const egg10 = getPatCompanionResponse(10);
+    const egg11 = getPatCompanionResponse(11);
+    const egg12 = getPatCompanionResponse(12);
+    const egg13 = getPatCompanionResponse(13);
+    const egg14 = getPatCompanionResponse(14);
+    expect(egg5.expression).toBe('blush');
+    expect(egg6.expression).toBe('sulk');
+    expect(egg7.expression).toBe('plead');
+    expect(egg8.expression).toBe('approve');
+    expect(egg9.expression).toBe('pout');
+    expect(egg10.expression).toBe('excited');
+    expect(egg11.expression).toBe('sulk');
+    expect(egg12.expression).toBe('plead');
+    expect(egg13.expression).toBe('approve');
+    expect(egg14.text).toBe(egg5.text);
   });
 
-  it('cycles through cheer quotes cleanly with wrapping', () => {
+  it('cycles through cheer quotes cleanly with wrapping and covers all active expressions', () => {
     let idx = 0;
     const seen = new Set<string>();
+    const seenExpressions = new Set<CompanionExpression>();
+    let prevExpression: CompanionExpression | null = null;
     for (let i = 0; i < CHEER_QUOTES.length; i++) {
       const res = getNextCheerQuote(idx);
+      expect(res.message.expression).not.toBe(prevExpression);
+      prevExpression = res.message.expression;
       seen.add(res.message.text);
+      seenExpressions.add(res.message.expression);
       idx = res.nextIndex;
     }
     expect(idx).toBe(0);
     expect(seen.size).toBe(CHEER_QUOTES.length);
+
+    const activeExpressions: CompanionExpression[] = [
+      'calm',
+      'happy',
+      'blush',
+      'excited',
+      'quiet',
+      'pout',
+      'sulk',
+      'plead',
+      'approve',
+    ];
+    activeExpressions.forEach((expr) => {
+      expect(seenExpressions.has(expr)).toBe(true);
+    });
+  });
+
+  it('cycles through wake-up messages cleanly', () => {
+    const expressions = WAKE_UP_MESSAGES.map((_, idx) => getWakeUpCompanionMessage(idx).expression);
+    expect(expressions).toEqual(['happy', 'sulk', 'plead', 'approve']);
+    expect(getWakeUpCompanionMessage(WAKE_UP_MESSAGES.length).text).toBe(WAKE_UP_MESSAGES[0].text);
   });
 
   it('uses Lam when chú would end a sentence while keeping mid-sentence chú', () => {
@@ -130,12 +175,16 @@ describe('Cosmic Companion (Đăng)', () => {
       );
     });
 
-    for (let pat = 1; pat <= 8; pat++) {
+    for (let pat = 1; pat <= 15; pat++) {
       allTexts.push(getPatCompanionResponse(pat).text);
     }
 
     CHEER_QUOTES.forEach((q) => {
       allTexts.push(q.text);
+    });
+
+    WAKE_UP_MESSAGES.forEach((w) => {
+      allTexts.push(w.text);
     });
 
     allTexts.forEach((text) => {

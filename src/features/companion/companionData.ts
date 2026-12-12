@@ -7,7 +7,10 @@ export type CompanionExpression =
   | 'excited'
   | 'quiet'
   | 'pout'
-  | 'sleepy';
+  | 'sleepy'
+  | 'sulk'
+  | 'plead'
+  | 'approve';
 
 export interface CompanionMessage {
   text: string;
@@ -36,12 +39,27 @@ export const COMPANION_SPRITES: Record<CompanionExpression, string> = {
   quiet: '/images/companion/dang-quiet.png',
   blush: '/images/companion/dang-blush.png',
   pout: '/images/companion/dang-pout.png',
+  sulk: '/images/companion/dang-sulk.png',
+  plead: '/images/companion/dang-plead.png',
+  approve: '/images/companion/dang-approve.png',
 };
 
 export const CHEER_QUOTES: CompanionMessage[] = [
   {
     text: 'Hôm nay của chú thế nào? Nhớ uống đủ nước và đừng thức khuya quá nha ✨',
     expression: 'calm',
+  },
+  {
+    text: 'Vũ trụ chấm 10/10 cho sự đáng yêu và nỗ lực của chú ngày hôm nay ⭐',
+    expression: 'approve',
+  },
+  {
+    text: 'Thỉnh thoảng nhớ rủ anh đi ăn lẩu hoặc trà sữa cho đỡ tụt mood nha Lam 🍲',
+    expression: 'plead',
+  },
+  {
+    text: 'Lâu lâu chú bận quá quên ghé chơi là anh hơi dỗi nhẹ một xíu đó nha Lam…',
+    expression: 'sulk',
   },
   {
     text: 'Nếu thấy hơi mệt một chút thì cứ nghỉ ngơi đi, anh luôn ở đây nghe chú kể chuyện!',
@@ -52,28 +70,44 @@ export const CHEER_QUOTES: CompanionMessage[] = [
     expression: 'blush',
   },
   {
+    text: 'Kèo nào chú chốt là anh duyệt thẳng tay, 100 điểm không có nhưng luôn đó 👍',
+    expression: 'approve',
+  },
+  {
+    text: 'Hừm, chú mà bỏ bữa hay quên uống nước là anh ngồi phồng má dỗi nguyên ngày luôn đó.',
+    expression: 'sulk',
+  },
+  {
+    text: 'Cho anh xin một nụ cười thật tươi hôm nay đi nào, hứa sẽ không chọc chú nữa đâu Lam 🙏',
+    expression: 'plead',
+  },
+  {
     text: 'Chúc chú tuổi 20 học gì hiểu nấy, deadline né xa, niềm vui tự tìm tới nha 🚀',
     expression: 'excited',
   },
   {
-    text: 'Thỉnh thoảng nhớ rủ anh đi ăn lẩu hoặc trà sữa cho đỡ tụt mood nha Lam 🍲',
+    text: 'Nếu hôm nay chú chỉ muốn im lặng một chút thôi, anh ngồi yên ở đây cùng chú cũng được.',
+    expression: 'quiet',
+  },
+  {
+    text: 'Chú đừng thức khuya quá nha, anh mà phát hiện là giận đó 🌙',
     expression: 'pout',
+  },
+  {
+    text: 'Cứ tự tin làm điều chú thích nhé, phía sau luôn có cốt đồng hành đáng tin cậy đây!',
+    expression: 'approve',
   },
   {
     text: 'Mọi cố gắng thầm lặng của chú rồi sẽ nở hoa rực rỡ đúng lúc nhất 🌸',
     expression: 'calm',
   },
   {
-    text: 'Cứ tự tin làm điều chú thích nhé, phía sau luôn có cốt đồng hành đáng tin cậy đây!',
-    expression: 'happy',
+    text: 'Chú đi chơi đâu vui mà không kể cho anh nghe là anh tự ái nhẹ đó nha Lam…',
+    expression: 'sulk',
   },
   {
-    text: 'Vũ trụ chấm 10/10 cho sự đáng yêu và nỗ lực của chú ngày hôm nay ⭐',
-    expression: 'excited',
-  },
-  {
-    text: 'Chú đừng thức khuya quá nha, anh mà phát hiện là giận đó 🌙',
-    expression: 'pout',
+    text: 'Làm ơn đừng tự tạo áp lực quá nha, cứ bình tĩnh từng bước một thôi được không Lam? ✨',
+    expression: 'plead',
   },
   {
     text: 'Hôm nay bầu trời có ra sao thì chú vẫn xứng đáng nhận được thật nhiều niềm vui 💫',
@@ -84,8 +118,32 @@ export const CHEER_QUOTES: CompanionMessage[] = [
     expression: 'blush',
   },
   {
+    text: 'Hôm nay chú đã cố gắng rất nhiều rồi, xứng đáng nhận một ngón cái siêu to khổng lồ! ✨',
+    expression: 'approve',
+  },
+  {
+    text: 'Không cần lúc nào cũng phải tỏ ra mạnh mẽ đâu, cứ thở chậm một nhịp rồi tính tiếp nha Lam.',
+    expression: 'quiet',
+  },
+  {
+    text: 'Đã dặn là mệt thì nghỉ rồi mà cứ cố thức làm cho bằng được, anh nhéo má giờ đó Lam!',
+    expression: 'pout',
+  },
+  {
     text: 'Chúc cho mọi dự định chú đang ấp ủ đều thuận lợi và rạng rỡ như chính chú vậy!',
     expression: 'excited',
+  },
+  {
+    text: 'Hơi dỗi một xíu thôi chứ chú gọi một tiếng là anh lại có mặt liền hà.',
+    expression: 'sulk',
+  },
+  {
+    text: 'Hôm nào trời mưa hay hơi chán thì nhớ gọi anh đi ăn ngon cho đỡ buồn nha Lam ✨',
+    expression: 'plead',
+  },
+  {
+    text: 'Làm tốt lắm luôn đó Lam! Cứ giữ vững phong độ đỉnh chóp này nha 👍',
+    expression: 'approve',
   },
 ];
 
@@ -95,6 +153,18 @@ const EASTER_EGG_PAT_RESPONSES: CompanionMessage[] = [
     expression: 'blush',
   },
   {
+    text: 'Xoa nhẹ tay thôi không là anh dỗi thiệt đó nha Lam…',
+    expression: 'sulk',
+  },
+  {
+    text: 'Thôi được rồi, vỗ thêm cái nữa rồi đi ăn trà sữa với anh nha Lam ✨',
+    expression: 'plead',
+  },
+  {
+    text: 'Chấm 10 điểm tay nghề xoa đầu của chú luôn đó, siêu êm luôn!',
+    expression: 'approve',
+  },
+  {
     text: 'Rối hết cả tóc của anh rồi nè, đền đi nha Lam!',
     expression: 'pout',
   },
@@ -102,7 +172,45 @@ const EASTER_EGG_PAT_RESPONSES: CompanionMessage[] = [
     text: 'Nạp đủ vitamin xoa đầu chưa Lam? Vậy giờ đi dạo tiếp qua các vì sao nha ✨',
     expression: 'excited',
   },
+  {
+    text: 'Nãy giờ xoa đầu anh bao nhiêu lần rồi mà chưa thấy thưởng ly trà sữa nào hết nha Lam…',
+    expression: 'sulk',
+  },
+  {
+    text: 'Hứa với anh là xoa xong phải vui vẻ cả ngày hôm nay đó nha Lam ✨',
+    expression: 'plead',
+  },
+  {
+    text: 'Công nhận xoa đầu kiểu này hồi pin nhanh thiệt, duyệt luôn 100 điểm 👍',
+    expression: 'approve',
+  },
 ];
+
+export const WAKE_UP_MESSAGES: CompanionMessage[] = [
+  {
+    text: 'Anh dậy rồi nè! Đi tiếp cùng chú nhé ✨',
+    expression: 'happy',
+  },
+  {
+    text: 'Ơ đang ngủ ngon mà chú gọi dậy đó nha… thôi được, đi chơi với chú tiếp nè.',
+    expression: 'sulk',
+  },
+  {
+    text: 'Dậy liền đây! Chú có chuyện gì vui kể cho anh nghe đi nào Lam ✨',
+    expression: 'plead',
+  },
+  {
+    text: 'Ngủ một giấc hồi đầy năng lượng rồi, sẵn sàng đồng hành cùng chú tiếp 👍',
+    expression: 'approve',
+  },
+];
+
+export function getWakeUpCompanionMessage(wakeCount: number): CompanionMessage {
+  const safeIndex =
+    ((wakeCount % WAKE_UP_MESSAGES.length) + WAKE_UP_MESSAGES.length) %
+    WAKE_UP_MESSAGES.length;
+  return WAKE_UP_MESSAGES[safeIndex];
+}
 
 export function getSceneCompanionMessage(ctx: CompanionContext): CompanionMessage {
   switch (ctx.scene) {
@@ -134,7 +242,7 @@ export function getSceneCompanionMessage(ctx: CompanionContext): CompanionMessag
       }
       return {
         text: 'Nhắm mắt ước một điều thật chân thành rồi bấm thổi nến nha Lam!',
-        expression: 'calm',
+        expression: 'plead',
       };
     }
 
@@ -149,7 +257,7 @@ export function getSceneCompanionMessage(ctx: CompanionContext): CompanionMessag
       if (ctx.giftOpened) {
         return {
           text: 'Chốt kèo vé lẩu nướng với tổng đài tâm sự 24/7 bất cứ lúc nào chú muốn nha 🍲',
-          expression: 'happy',
+          expression: 'approve',
         };
       }
       return {

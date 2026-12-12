@@ -13,6 +13,7 @@ import {
   getNextCheerQuote,
   getPatCompanionResponse,
   getSceneCompanionMessage,
+  getWakeUpCompanionMessage,
   type CompanionMessage,
 } from './companionData';
 
@@ -86,6 +87,7 @@ export function CosmicCompanion() {
   const wasDraggingRef = useRef(false);
   const particleIdRef = useRef(0);
   const overrideTokenRef = useRef(0);
+  const wakeCountRef = useRef(0);
 
   const [isMinimized, setIsMinimized] = useState(false);
   const [manualOverride, setManualOverride] = useState<ManualOverride | null>(null);
@@ -102,7 +104,7 @@ export function CosmicCompanion() {
     !isMinimized &&
     !(hiddenFor?.triggerKey === triggerKey && hiddenFor.token === activeToken);
 
-  // Preload all 5 expression sprites once for instant swap
+  // Preload all expression sprites once for instant swap
   useEffect(() => {
     const uniqueUrls = new Set(Object.values(COMPANION_SPRITES));
     uniqueUrls.forEach((src) => {
@@ -181,10 +183,9 @@ export function CosmicCompanion() {
   const handleWakeUp = useCallback(() => {
     audioManager.playCompanionPatSfx();
     setIsMinimized(false);
-    showManualMessage({
-      text: 'Anh dậy rồi nè! Đi tiếp cùng chú nhé ✨',
-      expression: 'happy',
-    });
+    const message = getWakeUpCompanionMessage(wakeCountRef.current);
+    wakeCountRef.current += 1;
+    showManualMessage(message);
   }, [showManualMessage]);
 
   const handleAvatarTap = useCallback(() => {
