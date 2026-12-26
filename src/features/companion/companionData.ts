@@ -54,10 +54,6 @@ export const CHEER_QUOTES: CompanionMessage[] = [
     expression: 'approve',
   },
   {
-    text: 'Thỉnh thoảng nhớ rủ anh đi ăn lẩu hoặc trà sữa cho đỡ tụt mood nha Lam 🍲',
-    expression: 'plead',
-  },
-  {
     text: 'Lâu lâu chú bận quá quên ghé chơi là anh hơi dỗi nhẹ một xíu đó nha Lam…',
     expression: 'sulk',
   },
@@ -72,10 +68,6 @@ export const CHEER_QUOTES: CompanionMessage[] = [
   {
     text: 'Kèo nào chú chốt là anh duyệt thẳng tay, 100 điểm không có nhưng luôn đó 👍',
     expression: 'approve',
-  },
-  {
-    text: 'Hừm, chú mà bỏ bữa hay quên uống nước là anh ngồi phồng má dỗi nguyên ngày luôn đó.',
-    expression: 'sulk',
   },
   {
     text: 'Cho anh xin một nụ cười thật tươi hôm nay đi nào, hứa sẽ không chọc chú nữa đâu Lam 🙏',
@@ -157,15 +149,7 @@ const EASTER_EGG_PAT_RESPONSES: CompanionMessage[] = [
     expression: 'sulk',
   },
   {
-    text: 'Thôi được rồi, vỗ thêm cái nữa rồi đi ăn trà sữa với anh nha Lam ✨',
-    expression: 'plead',
-  },
-  {
-    text: 'Chấm 10 điểm tay nghề xoa đầu của chú luôn đó, siêu êm luôn!',
-    expression: 'approve',
-  },
-  {
-    text: 'Rối hết cả tóc của anh rồi nè, đền đi nha Lam!',
+    text: 'Rối hết cả tóc của anh rồi nè, đền đi Lam!',
     expression: 'pout',
   },
   {
@@ -256,7 +240,7 @@ export function getSceneCompanionMessage(ctx: CompanionContext): CompanionMessag
     case 'gift': {
       if (ctx.giftOpened) {
         return {
-          text: 'Chốt kèo vé lẩu nướng với tổng đài tâm sự 24/7 bất cứ lúc nào chú muốn nha 🍲',
+          text: 'Đặc quyền của riêng chú thôi đấy',
           expression: 'approve',
         };
       }
@@ -305,7 +289,7 @@ export function getSceneCompanionMessage(ctx: CompanionContext): CompanionMessag
 export function getPatCompanionResponse(patCount: number): CompanionMessage {
   if (patCount <= 1) {
     return {
-      text: 'Ơ kìa, vỗ đầu là rối tóc anh mất đó Lam…',
+      text: 'Ơ kìa, xoa đầu là rối tóc anh mất đó Lam…',
       expression: 'pout',
     };
   }
@@ -317,13 +301,13 @@ export function getPatCompanionResponse(patCount: number): CompanionMessage {
   }
   if (patCount === 3) {
     return {
-      text: 'Hơi ngại đó nha Lam… đừng nhìn kỹ quá, mặt anh sắp đỏ rồi kìa.',
+      text: 'Xoa quài vậy máaa',
       expression: 'blush',
     };
   }
   if (patCount === 4) {
     return {
-      text: 'Lại nữa rồi… sao tay chú nhẹ vậy, làm anh không né được luôn ///',
+      text: 'Chịu đếyy',
       expression: 'blush',
     };
   }

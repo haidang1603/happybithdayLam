@@ -289,10 +289,10 @@ export function CosmicCompanion() {
                       type="button"
                       onClick={handlePatHead}
                       className="flex-1 py-1 px-2 rounded-lg bg-pink-500/20 hover:bg-pink-500/35 border border-pink-400/30 text-[11px] font-medium text-pink-100 flex items-center justify-center gap-1 transition-colors cursor-pointer active:scale-95"
-                      title="Vỗ đầu Đăng"
+                      title="Xoa đầu Đăng"
                     >
                       <Hand className="w-3 h-3 text-pink-300" />
-                      <span>Vỗ đầu</span>
+                      <span>Xoa đầu</span>
                     </button>
 
                     <button

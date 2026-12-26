@@ -101,18 +101,14 @@ describe('Cosmic Companion (Đăng)', () => {
     const egg10 = getPatCompanionResponse(10);
     const egg11 = getPatCompanionResponse(11);
     const egg12 = getPatCompanionResponse(12);
-    const egg13 = getPatCompanionResponse(13);
-    const egg14 = getPatCompanionResponse(14);
     expect(egg5.expression).toBe('blush');
     expect(egg6.expression).toBe('sulk');
-    expect(egg7.expression).toBe('plead');
-    expect(egg8.expression).toBe('approve');
-    expect(egg9.expression).toBe('pout');
-    expect(egg10.expression).toBe('excited');
-    expect(egg11.expression).toBe('sulk');
-    expect(egg12.expression).toBe('plead');
-    expect(egg13.expression).toBe('approve');
-    expect(egg14.text).toBe(egg5.text);
+    expect(egg7.expression).toBe('pout');
+    expect(egg8.expression).toBe('excited');
+    expect(egg9.expression).toBe('sulk');
+    expect(egg10.expression).toBe('plead');
+    expect(egg11.expression).toBe('approve');
+    expect(egg12.text).toBe(egg5.text);
   });
 
   it('cycles through cheer quotes cleanly with wrapping and covers all active expressions', () => {
