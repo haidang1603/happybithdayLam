@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toPng } from 'html-to-image';
-import { RotateCcw, Download, Sparkles, Check } from 'lucide-react';
+import { RotateCcw, Download, Sparkles, Check, PenLine } from 'lucide-react';
 import { audioManager } from '@/utils/audioManager';
 import type { TimeCapsuleLetter } from '@/utils/timeCapsule';
 
@@ -23,6 +23,7 @@ export interface FixedLetterRow {
 type VintageLetterSheetProps = {
   downloadFileName: string;
   onFoldBack: () => void;
+  onOpenReply?: () => void;
 } & (
   | {
       mode: 'fixed-rows';
@@ -52,7 +53,7 @@ const STARDUST_PARTICLES = Array.from({ length: 12 }, (_, i) => ({
 }));
 
 export function VintageLetterSheet(props: VintageLetterSheetProps) {
-  const { downloadFileName, onFoldBack } = props;
+  const { downloadFileName, onFoldBack, onOpenReply } = props;
 
   const [isExporting, setIsExporting] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
@@ -60,9 +61,11 @@ export function VintageLetterSheet(props: VintageLetterSheetProps) {
   const [mousePos, setMousePos] = useState({ x: 0.5, y: 0.5 });
   const [isHovered, setIsHovered] = useState(false);
 
+  const verticalReserve = onOpenReply ? 252 : 210;
+
   const [scale, setScale] = useState<number>(() => {
     if (typeof window !== 'undefined') {
-      const availH = Math.max(280, window.innerHeight - 210);
+      const availH = Math.max(260, window.innerHeight - verticalReserve);
       const availW = Math.min(LETTER_BASE_WIDTH, window.innerWidth - 32);
       return Math.min(1, availH / LETTER_BASE_HEIGHT, availW / LETTER_BASE_WIDTH);
     }
@@ -74,7 +77,7 @@ export function VintageLetterSheet(props: VintageLetterSheetProps) {
   useEffect(() => {
     const updateScale = () => {
       if (typeof window !== 'undefined') {
-        const availH = Math.max(280, window.innerHeight - 210);
+        const availH = Math.max(260, window.innerHeight - verticalReserve);
         const availW = Math.min(LETTER_BASE_WIDTH, window.innerWidth - 32);
         setScale(Math.min(1, availH / LETTER_BASE_HEIGHT, availW / LETTER_BASE_WIDTH));
       }
@@ -82,7 +85,7 @@ export function VintageLetterSheet(props: VintageLetterSheetProps) {
     updateScale();
     window.addEventListener('resize', updateScale);
     return () => window.removeEventListener('resize', updateScale);
-  }, []);
+  }, [verticalReserve]);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -403,6 +406,18 @@ export function VintageLetterSheet(props: VintageLetterSheetProps) {
           </div>
         </div>
       </div>
+
+      {/* Subtle Reply-to-Earth pill directly below the vintage letter */}
+      {onOpenReply && (
+        <button
+          type="button"
+          onClick={onOpenReply}
+          className="mt-3 glass-dock min-h-[36px] px-4 rounded-full inline-flex items-center gap-1.5 text-[12px] font-medium text-amber-100 hover:text-white border border-amber-300/35 hover:border-amber-200/60 transition-all cursor-pointer active:scale-95 z-30"
+        >
+          <PenLine className="w-3.5 h-3.5 text-[#F5C451]" />
+          <span>Viết thư hồi âm gửi Trái Đất</span>
+        </button>
+      )}
     </motion.div>
   );
 }

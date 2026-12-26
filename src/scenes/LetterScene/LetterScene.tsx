@@ -12,6 +12,7 @@ import {
 } from '@/utils/timeCapsule';
 import { CosmicEnvelope } from '@/features/letter/CosmicEnvelope';
 import { VintageLetterSheet, type FixedLetterRow } from '@/features/letter/VintageLetterSheet';
+import { ReplyPostcardModal } from '@/features/letter/ReplyPostcardModal';
 
 // Exact vertical positions (%) of the 28 ruled lines from top to bottom
 const LINE_PERCENTAGES = [
@@ -62,6 +63,7 @@ export function LetterScene() {
   const [openedCapsule, setOpenedCapsule] = useState<TimeCapsuleLetter | null>(null);
   const [unsealingCapsuleId, setUnsealingCapsuleId] = useState<string | null>(null);
   const [lockedNoticeId, setLockedNoticeId] = useState<string | null>(null);
+  const [replyContext, setReplyContext] = useState<string | null>(null);
 
   const openTimerRef = useRef<number | null>(null);
   const capsuleTimerRef = useRef<number | null>(null);
@@ -89,9 +91,9 @@ export function LetterScene() {
     };
   }, []);
 
-  // Fold back opened Time Capsule letter on Escape key
+  // Fold back opened Time Capsule letter on Escape key (only when Reply modal is closed)
   useEffect(() => {
-    if (!openedCapsule) return;
+    if (!openedCapsule || replyContext !== null) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         audioManager.playButtonSfx();
@@ -100,7 +102,7 @@ export function LetterScene() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [openedCapsule]);
+  }, [openedCapsule, replyContext]);
 
   useEffect(() => {
     if (activeTab !== 'time-capsule') return;
@@ -323,6 +325,10 @@ export function LetterScene() {
                 capsule={openedCapsule}
                 downloadFileName={`Hop-Thoi-Gian-${openedCapsule.id}.png`}
                 onFoldBack={handleFoldCapsule}
+                onOpenReply={() => {
+                  audioManager.playButtonSfx();
+                  setReplyContext(openedCapsule.title);
+                }}
               />
             )}
           </AnimatePresence>
@@ -363,11 +369,22 @@ export function LetterScene() {
                 linePercentages={LINE_PERCENTAGES}
                 downloadFileName="Tam-Thu-Sinh-Nhat-My-Lam-20-Tuoi.png"
                 onFoldBack={handleFoldBack}
+                onOpenReply={() => {
+                  audioManager.playButtonSfx();
+                  setReplyContext('Thư Sinh Nhật 02/12');
+                }}
               />
             )}
           </AnimatePresence>
         )}
       </div>
+
+      {/* Reply-to-Earth Postcard Composer Modal */}
+      <ReplyPostcardModal
+        isOpen={replyContext !== null}
+        replyContextLabel={replyContext ?? 'Thư Sinh Nhật 02/12'}
+        onClose={() => setReplyContext(null)}
+      />
 
       {/* Bottom Action: Proceed to Grand Finale */}
       <div className="pt-2 z-20 shrink-0">

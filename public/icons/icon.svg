@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="68%">
+      <stop offset="0%" stop-color="#22174D" />
+      <stop offset="48%" stop-color="#110E2D" />
+      <stop offset="100%" stop-color="#070817" />
+    </radialGradient>
+    <radialGradient id="nebula-lavender" cx="28%" cy="30%" r="45%">
+      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="nebula-rose" cx="76%" cy="72%" r="42%">
+      <stop offset="0%" stop-color="#F472B6" stop-opacity="0.26" />
+      <stop offset="100%" stop-color="#F472B6" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="star-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFF7D6" stop-opacity="0.95" />
+      <stop offset="35%" stop-color="#F5C451" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#F5C451" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="ring-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF0B8" />
+      <stop offset="45%" stop-color="#F5C451" />
+      <stop offset="100%" stop-color="#C88A24" />
+    </linearGradient>
+    <linearGradient id="star-gold" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#FFFDF2" />
+      <stop offset="55%" stop-color="#FBE08C" />
+      <stop offset="100%" stop-color="#E6A93C" />
+    </linearGradient>
+  </defs>
+
+  <!-- Deep Cosmos Base -->
+  <rect width="512" height="512" fill="url(#bg)" />
+  <rect width="512" height="512" fill="url(#nebula-lavender)" />
+  <rect width="512" height="512" fill="url(#nebula-rose)" />
+
+  <!-- Subtle Twinkling Micro-Stars -->
+  <g fill="#FFFFFF">
+    <circle cx="96" cy="112" r="2.8" opacity="0.72" />
+    <circle cx="412" cy="108" r="3.2" opacity="0.82" />
+    <circle cx="132" cy="398" r="2.4" opacity="0.58" />
+    <circle cx="388" cy="392" r="2.6" opacity="0.65" />
+    <circle cx="78" cy="264" r="2.0" opacity="0.48" />
+    <circle cx="436" cy="248" r="2.2" opacity="0.55" />
+    <circle cx="204" cy="84" r="2.0" opacity="0.62" />
+    <circle cx="318" cy="428" r="2.0" opacity="0.52" />
+    <circle cx="164" cy="156" r="1.6" opacity="0.5" />
+    <circle cx="352" cy="162" r="1.8" opacity="0.56" />
+    <circle cx="256" cy="442" r="1.8" opacity="0.48" />
+  </g>
+  <g fill="#FDE68A" opacity="0.8">
+    <circle cx="148" cy="316" r="2.5" />
+    <circle cx="366" cy="196" r="2.8" />
+  </g>
+
+  <!-- Soft Center Star Glow -->
+  <circle cx="256" cy="256" r="128" fill="url(#star-glow)" />
+
+  <!-- Back Tilted Orbital Ring -->
+  <g transform="translate(256 256) rotate(-24)">
+    <ellipse cx="0" cy="0" rx="166" ry="54" fill="none" stroke="url(#ring-gold)" stroke-width="11" stroke-linecap="round" opacity="0.85" />
+    <ellipse cx="0" cy="0" rx="188" ry="68" fill="none" stroke="#C4B5FD" stroke-width="2.4" opacity="0.32" />
+  </g>
+
+  <!-- Inner Subtle Halo -->
+  <circle cx="256" cy="256" r="88" fill="none" stroke="#FDE68A" stroke-width="1.8" opacity="0.24" />
+
+  <!-- Gleaming 4-Point Celestial Star Centerpiece -->
+  <path d="M256 144 C265 212, 300 247, 368 256 C300 265, 265 300, 256 368 C247 300, 212 265, 144 256 C212 247, 247 212, 256 144 Z" fill="url(#star-gold)" />
+
+  <!-- Subtle Small Companion Diamond Star -->
+  <path d="M358 148 C360 162, 366 168, 380 170 C366 172, 360 178, 358 192 C356 178, 350 172, 336 170 C350 168, 356 162, 358 148 Z" fill="#FFF7D6" opacity="0.9" />
+  <circle cx="152" cy="184" r="5" fill="#FBCFE8" opacity="0.85" />
+  <circle cx="386" cy="322" r="4.5" fill="#BAE6FD" opacity="0.85" />
+
+  <!-- Crisp Center Highlight -->
+  <circle cx="256" cy="256" r="18" fill="#FFFFFF" opacity="0.92" />
+</svg>

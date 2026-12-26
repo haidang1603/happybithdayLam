@@ -57,6 +57,22 @@ export default function App() {
           ? 'bg-gradient-to-b from-[#1d0f24] via-[#1c1026] to-[#2e1622]'
           : 'bg-[#070817]';
 
+  // Keep mobile PWA status bar / browser chrome tinted to match active sky mood
+  useEffect(() => {
+    const themeColor =
+      resolvedMood === 'snow'
+        ? '#061126'
+        : resolvedMood === 'meteor'
+          ? '#02030a'
+          : resolvedMood === 'dawn'
+            ? '#1d0f24'
+            : '#070817';
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', themeColor);
+    }
+  }, [resolvedMood]);
+
   useEffect(() => {
     // 1. Check WebGL support
     const hasWebGL = detectWebGLSupport();

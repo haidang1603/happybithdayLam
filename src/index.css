@@ -43,6 +43,11 @@
     -webkit-text-size-adjust: 100%;
   }
 
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
+
   body {
     background-color: #070817;
     color: var(--apple-label);
