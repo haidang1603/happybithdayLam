@@ -44,10 +44,12 @@ export function GiftScene() {
       </motion.div>
 
       {/* Center 3D Space Hint */}
-      <div className="flex-1 w-full flex items-center justify-center my-2 pointer-events-none">
-        <p className="text-[12px] text-white/80 glass-clear px-3.5 py-1.5 rounded-full">
-          {giftOpened ? "✨ Thẻ VIP Friendship Pass đã mở" : "Nhấn vào hộp quà 3D hoặc nút bên dưới"}
-        </p>
+      <div className="flex-1 w-full flex items-end justify-center pb-1 my-2 pointer-events-none">
+        {!giftOpened && (
+          <p className="text-[12px] text-white/80 glass-clear px-3.5 py-1.5 rounded-full">
+            Nhấn vào hộp quà 3D hoặc nút bên dưới
+          </p>
+        )}
       </div>
 
       {/* Bottom Interactive Content */}
@@ -83,7 +85,13 @@ export function GiftScene() {
               exit={{ opacity: 0, scale: 0.94 }}
               transition={{ duration: 0.35, ease: [0.32, 0.72, 0, 1] }}
             >
-              <FriendshipPassCard onContinue={handleNext} />
+              <FriendshipPassCard
+                onContinue={handleNext}
+                onCloseBox={() => {
+                  audioManager.playButtonSfx();
+                  setGiftOpened(false);
+                }}
+              />
             </motion.div>
           )}
         </AnimatePresence>

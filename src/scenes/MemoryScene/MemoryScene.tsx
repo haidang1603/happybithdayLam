@@ -44,8 +44,8 @@ function TravelRow({ items, direction, onCardClick, floatClass, reducedMotion }:
               animationDelay: reducedMotion ? undefined : `${(idx % 5) * 0.4}s`,
             }}
           >
-            {/* Zero-gravity Floating Frame: Slender crystal frame with delicate ambient glow */}
-            <div className="relative rounded-2xl p-1 bg-gradient-to-b from-white/35 via-purple-300/25 to-pink-300/30 shadow-[0_0_18px_rgba(216,180,254,0.32),0_4px_20px_rgba(0,0,0,0.5)] group-hover:shadow-[0_0_28px_rgba(232,121,249,0.7),0_6px_25px_rgba(0,0,0,0.7)] group-hover:from-pink-300/70 group-hover:to-purple-300/70 transition-all duration-300 backdrop-blur-md">
+            {/* Zero-gravity Floating Frame: Sleek translucent Liquid Glass border */}
+            <div className="relative rounded-2xl p-1 bg-white/[0.08] border border-white/[0.18] shadow-[0_8px_24px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.22)] group-hover:border-amber-200/55 group-hover:bg-white/[0.14] group-hover:shadow-[0_12px_32px_rgba(0,0,0,0.6),0_0_24px_rgba(245,196,81,0.28)] transition-all duration-300 backdrop-blur-md">
               <img
                 src={item.image}
                 alt={item.title || 'Kỷ niệm'}
@@ -144,11 +144,14 @@ export function MemoryScene() {
         </p>
       </motion.div>
 
-      {/* Main Traveling Stream Area with Left/Right Shadow Gradients */}
-      <div className="relative w-full my-auto py-2 overflow-hidden flex flex-col gap-2 sm:gap-2.5">
-        {/* Left & Right Soft Vignette Fades */}
-        <div className="absolute left-0 top-0 bottom-0 w-12 sm:w-28 bg-gradient-to-r from-[#070817] via-[#070817]/70 to-transparent z-20 pointer-events-none" />
-        <div className="absolute right-0 top-0 bottom-0 w-12 sm:w-28 bg-gradient-to-l from-[#070817] via-[#070817]/70 to-transparent z-20 pointer-events-none" />
+      {/* Main Traveling Stream Area with seamless edge mask matching every background mood */}
+      <div
+        className="relative w-full my-auto py-2 overflow-hidden flex flex-col gap-2 sm:gap-2.5"
+        style={{
+          maskImage: 'linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%)',
+          WebkitMaskImage: 'linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%)',
+        }}
+      >
 
         {/* Row 1: Leftward Travel */}
         <TravelRow

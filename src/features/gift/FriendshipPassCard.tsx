@@ -1,10 +1,12 @@
 import { useRef, useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { toPng } from 'html-to-image';
 import { 
   Download, 
   Sparkles, 
   ArrowRight, 
   Check, 
+  RotateCcw,
   Utensils, 
   ShieldAlert, 
   PhoneCall, 
@@ -17,13 +19,14 @@ import { audioManager } from '@/utils/audioManager';
 
 interface FriendshipPassCardProps {
   onContinue: () => void;
+  onCloseBox?: () => void;
 }
 
 // Standard ISO/IEC 7810 ID-1 credit card fixed aspect ratio (~1.58 : 1)
 const CARD_BASE_WIDTH = 560;
 const CARD_BASE_HEIGHT = 356;
 
-export function FriendshipPassCard({ onContinue }: FriendshipPassCardProps) {
+export function FriendshipPassCard({ onContinue, onCloseBox }: FriendshipPassCardProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -37,6 +40,7 @@ export function FriendshipPassCard({ onContinue }: FriendshipPassCardProps) {
 
   const [isExporting, setIsExporting] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [mousePos, setMousePos] = useState({ x: 0.5, y: 0.5 });
   const [isHovered, setIsHovered] = useState(false);
 
@@ -90,6 +94,7 @@ export function FriendshipPassCard({ onContinue }: FriendshipPassCardProps) {
     if (!cardRef.current) return;
     try {
       setIsExporting(true);
+      setExportError(null);
       setIsHovered(false);
       audioManager.playButtonSfx();
 
@@ -118,7 +123,8 @@ export function FriendshipPassCard({ onContinue }: FriendshipPassCardProps) {
       setTimeout(() => setDownloadSuccess(false), 3000);
     } catch (err) {
       console.error('Failed to export card image:', err);
-      alert('Không thể xuất ảnh tự động. Bạn có thể chụp màn hình chiếc thẻ này nhé!');
+      setExportError('Không thể xuất ảnh tự động. Bạn có thể chụp màn hình chiếc thẻ này nhé!');
+      window.setTimeout(() => setExportError(null), 4000);
     } finally {
       setIsExporting(false);
     }
@@ -172,6 +178,15 @@ export function FriendshipPassCard({ onContinue }: FriendshipPassCardProps) {
               }}
               className="relative overflow-hidden rounded-[26px] p-6 border border-amber-300/70 select-none shadow-2xl flex flex-col justify-between box-border"
             >
+              {/* Subtle micro-guilloché woven metallic texture */}
+              <div
+                className="absolute inset-0 pointer-events-none opacity-85"
+                style={{
+                  backgroundImage:
+                    'repeating-linear-gradient(-45deg, rgba(255,232,179,0.028) 0px, rgba(255,232,179,0.028) 1px, transparent 1px, transparent 7px)',
+                }}
+              />
+
               {/* Dynamic Light Sheen Glare */}
               <div
                 className="absolute inset-0 pointer-events-none transition-opacity duration-300"
@@ -357,35 +372,67 @@ export function FriendshipPassCard({ onContinue }: FriendshipPassCardProps) {
         </div>
       </div>
 
-      {/* ACTION BUTTONS */}
-      <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+      {/* Inline export error toast */}
+      <AnimatePresence>
+        {exportError && (
+          <motion.p
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            className="mx-auto w-fit px-3.5 py-1.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-100 text-[11px] font-medium shadow-md"
+            role="alert"
+          >
+            {exportError}
+          </motion.p>
+        )}
+      </AnimatePresence>
+
+      {/* ACTION BUTTONS (Apple Liquid Glass Pills) */}
+      <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+        {onCloseBox && (
+          <button
+            type="button"
+            onClick={onCloseBox}
+            className="apple-btn-glass min-h-[42px] px-4 text-[13px]"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Đóng hộp</span>
+          </button>
+        )}
+
         <button
+          type="button"
           onClick={handleDownloadImage}
           disabled={isExporting}
-          className="py-2 px-4 rounded-full bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 text-slate-950 font-extrabold text-xs tracking-wide shadow-lg glow-gold hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
+          className={`min-h-[42px] px-4 rounded-full font-medium text-[13px] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer active:scale-95 disabled:opacity-50 border ${
+            downloadSuccess
+              ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/50'
+              : 'glass-dock text-white hover:bg-white/[0.14]'
+          }`}
           title="Lưu thẻ VIP dạng ảnh PNG chất lượng cao vào máy"
         >
           {isExporting ? (
             <>
-              <div className="w-3.5 h-3.5 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
+              <Sparkles className="w-3.5 h-3.5 animate-spin text-[#F5C451]" />
               <span>Đang lưu...</span>
             </>
           ) : downloadSuccess ? (
             <>
-              <Check className="w-3.5 h-3.5 text-emerald-950 font-bold" />
+              <Check className="w-3.5 h-3.5 text-emerald-300" />
               <span>Đã lưu thẻ!</span>
             </>
           ) : (
             <>
-              <Download className="w-3.5 h-3.5" />
+              <Download className="w-3.5 h-3.5 text-[#F5C451]" />
               <span>Lưu thẻ VIP</span>
             </>
           )}
         </button>
 
         <button
+          type="button"
           onClick={onContinue}
-          className="py-2 px-4 rounded-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold text-xs tracking-wide shadow-lg glow-purple hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+          className="apple-btn-primary min-h-[42px] px-5 text-[13px]"
         >
           <span>Nhận bó hoa 3D 🌸</span>
           <ArrowRight className="w-3.5 h-3.5" />

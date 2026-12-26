@@ -1,9 +1,10 @@
 import { useRef, useMemo, useEffect } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useExperienceStore } from '@/stores/useExperienceStore';
 import { audioManager } from '@/utils/audioManager';
 import { triggerGiftSparkles } from '@/components/effects/ConfettiBurst';
+import { computeBackgroundLayout } from '@/utils/responsiveBackground';
 
 /**
  * Procedurally generates a realistic 3D curved rose petal BufferGeometry.
@@ -547,10 +548,20 @@ function FloatingPetalsSwirl({
 }
 
 export function FlowerBouquet3D({ autoRotate = false }: { autoRotate?: boolean }) {
+  const { size } = useThree();
+  const layout = useMemo(() => computeBackgroundLayout(size.width, size.height), [size.width, size.height]);
+  const bouquetScale = layout.isPortrait ? Math.max(0.76, layout.objScale * 1.04) : 1.0;
+
   const bouquetGroupRef = useRef<THREE.Group>(null!);
   const leftRibbonTailRef = useRef<THREE.Mesh>(null!);
   const rightRibbonTailRef = useRef<THREE.Mesh>(null!);
   const bloomLightRef = useRef<THREE.PointLight>(null!);
+
+  useEffect(() => {
+    return () => {
+      document.body.style.cursor = 'auto';
+    };
+  }, []);
 
   const bouquetBloomed = useExperienceStore((state) => state.bouquetBloomed);
   const setBouquetBloomed = useExperienceStore((state) => state.setBouquetBloomed);
@@ -780,7 +791,7 @@ export function FlowerBouquet3D({ autoRotate = false }: { autoRotate?: boolean }
   };
 
   return (
-    <group>
+    <group scale={bouquetScale}>
       {/* Dedicated Studio & Magical Rim Lighting for the 3D Bouquet */}
       <pointLight
         ref={bloomLightRef}
