@@ -26,7 +26,6 @@ function mountGranularSnow(
   canvas: HTMLCanvasElement,
   options: {
     cell: number;
-    fixedHeight: number;
     maxRowsDesktop: number;
     maxRowsMobile: number;
     activeCount: number;
@@ -37,6 +36,7 @@ function mountGranularSnow(
     seed: number;
     taperEdges?: boolean;
     getWidth: () => number;
+    getHeight: () => number;
   }
 ): () => void {
   const ctx = canvas.getContext('2d');
@@ -49,9 +49,9 @@ function mountGranularSnow(
   const rand = createSeededRandom(options.seed);
   const dpr = options.isLowPerformance ? 1 : Math.min(window.devicePixelRatio || 1, 2);
   const cell = options.cell;
-  const height = options.fixedHeight;
 
   let width = Math.max(40, options.getWidth());
+  let height = Math.max(20, options.getHeight());
   let cols = Math.max(8, Math.ceil(width / cell));
   let colHeights = new Uint16Array(cols);
   let maxColRows = new Uint16Array(cols);
@@ -116,6 +116,7 @@ function mountGranularSnow(
 
   const resize = () => {
     width = Math.max(40, options.getWidth());
+    height = Math.max(20, options.getHeight());
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     settledCanvas.width = canvas.width;
@@ -263,11 +264,11 @@ export function SnowGroundOverlay() {
 
   useEffect(() => {
     if (resolvedMood !== 'snow' || !canvasRef.current) return;
-    return mountGranularSnow(canvasRef.current, {
+    const el = canvasRef.current;
+    return mountGranularSnow(el, {
       cell: 3,
-      fixedHeight: 155,
       maxRowsDesktop: 18,
-      maxRowsMobile: 13,
+      maxRowsMobile: 11,
       activeCount: isLowPerformance ? 24 : 52,
       farCount: isLowPerformance ? 12 : 26,
       initialRows: 2,
@@ -275,6 +276,7 @@ export function SnowGroundOverlay() {
       isLowPerformance,
       seed: 20261226,
       getWidth: () => window.innerWidth,
+      getHeight: () => el.clientHeight || (window.innerWidth < 640 ? 115 : 155),
     });
   }, [resolvedMood, isLowPerformance, reducedMotion]);
 
@@ -284,7 +286,7 @@ export function SnowGroundOverlay() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className={`fixed inset-x-0 bottom-0 w-full h-[155px] pointer-events-none z-[1] transition-opacity duration-500 ${
+      className={`fixed inset-x-0 bottom-0 w-full h-[115px] sm:h-[155px] pointer-events-none z-[1] transition-opacity duration-500 ${
         activeMemoryId !== null ? 'opacity-0' : 'opacity-100'
       }`}
     />
@@ -308,7 +310,6 @@ export function SnowBarCap() {
     const el = canvasRef.current;
     return mountGranularSnow(el, {
       cell: 2,
-      fixedHeight: 20,
       maxRowsDesktop: 6,
       maxRowsMobile: 5,
       activeCount: isLowPerformance ? 7 : 16,
@@ -319,6 +320,7 @@ export function SnowBarCap() {
       seed: 901225,
       taperEdges: true,
       getWidth: () => el.parentElement?.clientWidth ? Math.max(80, el.parentElement.clientWidth - 28) : 260,
+      getHeight: () => 20,
     });
   }, [resolvedMood, isLowPerformance, reducedMotion]);
 

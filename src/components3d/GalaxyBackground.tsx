@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { useExperienceStore } from '@/stores/useExperienceStore';
 import type { ResolvedCosmicMood } from '@/utils/cosmicMood';
 import { resolveCosmicMood } from '@/utils/cosmicMood';
+import { computeBackgroundLayout, type BackgroundLayout } from '@/utils/responsiveBackground';
 import {
   createBandedPlanetTexture,
   createBeachSandTexture,
@@ -76,9 +77,21 @@ export function GalaxyBackground() {
   const cosmicMood = useExperienceStore((state) => state.cosmicMood);
   const resolvedMood = useMemo(() => resolveCosmicMood(cosmicMood), [cosmicMood]);
 
-  const { camera } = useThree();
+  const { camera, size } = useThree();
+  const layout = useMemo(
+    () => computeBackgroundLayout(size.width, size.height),
+    [size.width, size.height]
+  );
   const mouseTarget = useRef({ x: 0, y: 0 });
   const prevSceneRef = useRef(currentScene);
+
+  // Smoothly adapt PerspectiveCamera FOV for narrow portrait phones
+  useEffect(() => {
+    if ('fov' in camera && typeof camera.fov === 'number') {
+      camera.fov = layout.cameraFov;
+      camera.updateProjectionMatrix();
+    }
+  }, [camera, layout.cameraFov]);
 
   // Shared procedural textures (created once and cleanly disposed on unmount)
   const textures = useMemo(() => {
@@ -99,8 +112,16 @@ export function GalaxyBackground() {
   // Smooth camera parallax + scene transitions (preserving Bouquet OrbitControls handoff)
   useFrame((state) => {
     const damp = reducedMotion ? 0.02 : 0.05;
-    mouseTarget.current.x = THREE.MathUtils.lerp(mouseTarget.current.x, state.pointer.x * 1.15, damp);
-    mouseTarget.current.y = THREE.MathUtils.lerp(mouseTarget.current.y, state.pointer.y * 0.72, damp);
+    mouseTarget.current.x = THREE.MathUtils.lerp(
+      mouseTarget.current.x,
+      state.pointer.x * 1.15 * layout.parallaxStrength,
+      damp
+    );
+    mouseTarget.current.y = THREE.MathUtils.lerp(
+      mouseTarget.current.y,
+      state.pointer.y * 0.72 * layout.parallaxStrength,
+      damp
+    );
 
     if (currentScene === 'bouquet') {
       if (prevSceneRef.current !== 'bouquet') {
@@ -174,16 +195,21 @@ export function GalaxyBackground() {
       <AtmosphericSkyDome mood={resolvedMood} reducedMotion={reducedMotion} />
 
       {/* Layer 1B: Panoramic Milky Way Dust-Lane Band & Distant Spiral Galaxies */}
-      <MilkyWayBandMesh mood={resolvedMood} reducedMotion={reducedMotion} />
-      <DistantSpiralGalaxies mood={resolvedMood} reducedMotion={reducedMotion} />
+      <MilkyWayBandMesh mood={resolvedMood} reducedMotion={reducedMotion} layout={layout} />
+      <DistantSpiralGalaxies mood={resolvedMood} reducedMotion={reducedMotion} layout={layout} />
 
       {/* Layer 2: Dual-Layer Flowing Aurora / Nebula Ribbon Curtains */}
-      <AuroraRibbon mood={resolvedMood} reducedMotion={reducedMotion} />
       <AuroraRibbon
         mood={resolvedMood}
         reducedMotion={reducedMotion}
-        position={[0, resolvedMood === 'dawn' ? 0.5 : 7.4, -29]}
-        scale={[1.25, 0.85, 1]}
+        position={[0, resolvedMood === 'dawn' ? -1.5 : layout.isPortrait ? 6.8 : 5.2, -24]}
+        scale={[Math.max(0.65, layout.xScale), 1, 1]}
+      />
+      <AuroraRibbon
+        mood={resolvedMood}
+        reducedMotion={reducedMotion}
+        position={[0, resolvedMood === 'dawn' ? 0.5 : layout.isPortrait ? 9.0 : 7.4, -29]}
+        scale={[Math.max(0.75, layout.xScale * 1.15), 0.85, 1]}
         phaseOffset={2.1}
         opacityMultiplier={0.55}
       />
@@ -194,6 +220,7 @@ export function GalaxyBackground() {
         mood={resolvedMood}
         isLowPerformance={isLowPerformance}
         reducedMotion={reducedMotion}
+        layout={layout}
       />
 
       {/* Layer 4: Painterly Wispy Nebulae Clouds */}
@@ -202,11 +229,12 @@ export function GalaxyBackground() {
         mood={resolvedMood}
         isLowPerformance={isLowPerformance}
         reducedMotion={reducedMotion}
+        layout={layout}
       />
 
       {/* Layer 5: Delicate Astronomical Constellations & Celestial Meridian Arcs */}
-      <ConstellationOverlay flareTexture={textures.starFlare} mood={resolvedMood} />
-      <CelestialAstrolabeArcs mood={resolvedMood} reducedMotion={reducedMotion} />
+      <ConstellationOverlay flareTexture={textures.starFlare} mood={resolvedMood} layout={layout} />
+      <CelestialAstrolabeArcs mood={resolvedMood} reducedMotion={reducedMotion} layout={layout} />
 
       {/* Layer 6: Twinkling Diamond Flare Hero Stars */}
       <TwinklingFlareStars
@@ -225,8 +253,13 @@ export function GalaxyBackground() {
             sunbeamTexture={textures.sunbeam}
             isLowPerformance={isLowPerformance}
             reducedMotion={reducedMotion}
+            layout={layout}
           />
-          <DistantShootingStars isLowPerformance={isLowPerformance} reducedMotion={reducedMotion} />
+          <DistantShootingStars
+            isLowPerformance={isLowPerformance}
+            reducedMotion={reducedMotion}
+            layout={layout}
+          />
         </>
       )}
 
@@ -236,6 +269,7 @@ export function GalaxyBackground() {
             cloudTexture={textures.nebulaCloud}
             flareTexture={textures.starFlare}
             reducedMotion={reducedMotion}
+            layout={layout}
           />
           <SnowfallOverlay
             snowflakeTexture={textures.snowflake}
@@ -251,12 +285,14 @@ export function GalaxyBackground() {
           <MeteorScenery3D
             cloudTexture={textures.nebulaCloud}
             reducedMotion={reducedMotion}
+            layout={layout}
           />
           <MeteorShowerOverlay
             dotTexture={textures.starGlow}
             flareTexture={textures.starFlare}
             isLowPerformance={isLowPerformance}
             reducedMotion={reducedMotion}
+            layout={layout}
           />
         </>
       )}
@@ -267,6 +303,7 @@ export function GalaxyBackground() {
             sunbeamTexture={textures.sunbeam}
             cloudTexture={textures.nebulaCloud}
             reducedMotion={reducedMotion}
+            layout={layout}
           />
           <DawnDustOverlay
             texture={textures.starGlow}
@@ -473,9 +510,11 @@ function AuroraRibbon({
 function MilkyWayBandMesh({
   mood,
   reducedMotion,
+  layout,
 }: {
   mood: ResolvedCosmicMood;
   reducedMotion: boolean;
+  layout: BackgroundLayout;
 }) {
   const meshRef = useRef<THREE.Mesh>(null!);
 
@@ -510,7 +549,12 @@ function MilkyWayBandMesh({
   });
 
   return (
-    <mesh ref={meshRef} position={[0, 1.2, -34]} rotation={[0, 0, 0.34]}>
+    <mesh
+      ref={meshRef}
+      position={[0, 1.2, -34]}
+      rotation={[0, 0, layout.milkyWayTilt]}
+      scale={[Math.max(0.75, layout.xScale), layout.isPortrait ? 1.15 : 1, 1]}
+    >
       <planeGeometry args={[62, 20]} />
       <meshBasicMaterial
         map={bandTex}
@@ -526,9 +570,11 @@ function MilkyWayBandMesh({
 function DistantSpiralGalaxies({
   mood,
   reducedMotion,
+  layout,
 }: {
   mood: ResolvedCosmicMood;
   reducedMotion: boolean;
+  layout: BackgroundLayout;
 }) {
   const g1 = useRef<THREE.Mesh>(null!);
   const g2 = useRef<THREE.Mesh>(null!);
@@ -557,10 +603,18 @@ function DistantSpiralGalaxies({
   });
 
   const baseOpacity = mood === 'dawn' ? 0.22 : 0.58;
+  const xs = layout.xScale;
+  const ys = layout.ySpread;
+  const os = layout.objScale;
 
   return (
     <group>
-      <mesh ref={g1} position={[-16.2, 6.2, -31]} rotation={[0.65, 0.25, 0.3]}>
+      <mesh
+        ref={g1}
+        position={[-16.2 * xs, 6.2 * ys, -31]}
+        rotation={[0.65, 0.25, 0.3]}
+        scale={os}
+      >
         <planeGeometry args={[7.2, 7.2]} />
         <meshBasicMaterial
           map={mood === 'snow' ? texSet.ice : texSet.warm}
@@ -572,7 +626,12 @@ function DistantSpiralGalaxies({
       </mesh>
       {mood !== 'dawn' && (
         <>
-          <mesh ref={g2} position={[15.6, -5.8, -32]} rotation={[-0.55, -0.35, -0.2]}>
+          <mesh
+            ref={g2}
+            position={[15.6 * xs, -5.8 * ys, -32]}
+            rotation={[-0.55, -0.35, -0.2]}
+            scale={os}
+          >
             <planeGeometry args={[6.4, 6.4]} />
             <meshBasicMaterial
               map={texSet.ice}
@@ -582,7 +641,12 @@ function DistantSpiralGalaxies({
               depthWrite={false}
             />
           </mesh>
-          <mesh ref={g3} position={[2.8, 9.2, -34]} rotation={[0.8, 0.1, 0.45]}>
+          <mesh
+            ref={g3}
+            position={[2.8 * xs, 9.2 * ys, -34]}
+            rotation={[0.8, 0.1, 0.45]}
+            scale={os}
+          >
             <planeGeometry args={[5.2, 5.2]} />
             <meshBasicMaterial
               map={texSet.rose}
@@ -606,11 +670,13 @@ function DeepStarfieldAndMilkyWay({
   mood,
   isLowPerformance,
   reducedMotion,
+  layout,
 }: {
   starTexture: THREE.Texture;
   mood: ResolvedCosmicMood;
   isLowPerformance: boolean;
   reducedMotion: boolean;
+  layout: BackgroundLayout;
 }) {
   const deepRef = useRef<THREE.Points>(null!);
   const milkyRef = useRef<THREE.Points>(null!);
@@ -677,8 +743,8 @@ function DeepStarfieldAndMilkyWay({
       // Gaussian-like spread along a diagonal galactic band
       const u = (rand() - 0.5) * 58;
       const spread = (rand() + rand() + rand() - 1.5) * 4.2;
-      const tilt = 0.34;
-      pos[i3] = u * Math.cos(tilt) - spread * Math.sin(tilt);
+      const tilt = layout.milkyWayTilt;
+      pos[i3] = (u * Math.cos(tilt) - spread * Math.sin(tilt)) * Math.max(0.65, layout.xScale);
       pos[i3 + 1] = u * Math.sin(tilt) + spread * Math.cos(tilt) + 1.2;
       pos[i3 + 2] = -20 - rand() * 20;
 
@@ -690,7 +756,7 @@ function DeepStarfieldAndMilkyWay({
       col[i3 + 2] = c.b;
     }
     return { pos, col };
-  }, [milkyCount, mood]);
+  }, [milkyCount, mood, layout.milkyWayTilt, layout.xScale]);
 
   useFrame((_, delta) => {
     const speed = reducedMotion ? 0 : 0.008;
@@ -745,11 +811,13 @@ function LayeredNebulae({
   mood,
   isLowPerformance,
   reducedMotion,
+  layout,
 }: {
   cloudTexture: THREE.Texture;
   mood: ResolvedCosmicMood;
   isLowPerformance: boolean;
   reducedMotion: boolean;
+  layout: BackgroundLayout;
 }) {
   const nebRef = useRef<THREE.Points>(null!);
   const count = isLowPerformance ? 65 : 150;
@@ -789,8 +857,8 @@ function LayeredNebulae({
       const i3 = i * 3;
       const u = (rand() - 0.5) * 44;
       const v = (rand() - 0.5) * 14;
-      const tilt = 0.34;
-      positions[i3] = u * Math.cos(tilt) - v * Math.sin(tilt);
+      const tilt = layout.milkyWayTilt;
+      positions[i3] = (u * Math.cos(tilt) - v * Math.sin(tilt)) * Math.max(0.65, layout.xScale);
       positions[i3 + 1] = u * Math.sin(tilt) + v * Math.cos(tilt);
       positions[i3 + 2] = -16 - rand() * 18;
 
@@ -801,7 +869,7 @@ function LayeredNebulae({
       colors[i3 + 2] = chosen.b;
     }
     return { pos: positions, col: colors };
-  }, [count, mood]);
+  }, [count, mood, layout.milkyWayTilt, layout.xScale]);
 
   useFrame((_, delta) => {
     if (nebRef.current && !reducedMotion) {
@@ -924,20 +992,31 @@ const CONSTELLATIONS: Array<{
 function ConstellationOverlay({
   flareTexture,
   mood,
+  layout,
 }: {
   flareTexture: THREE.Texture;
   mood: ResolvedCosmicMood;
+  layout: BackgroundLayout;
 }) {
   const { linePositions, starPositions } = useMemo(() => {
     const lines: number[] = [];
     const stars: number[] = [];
+    const xMult = Math.max(0.46, layout.xScale);
+    const yMult = layout.isPortrait ? 1.15 : 1.0;
 
     CONSTELLATIONS.forEach((c) => {
-      c.stars.forEach(([x, y, z]) => stars.push(x, y, z));
+      c.stars.forEach(([x, y, z]) => stars.push(x * xMult, y * yMult, z));
       c.edges.forEach(([a, b]) => {
         const sA = c.stars[a];
         const sB = c.stars[b];
-        lines.push(sA[0], sA[1], sA[2], sB[0], sB[1], sB[2]);
+        lines.push(
+          sA[0] * xMult,
+          sA[1] * yMult,
+          sA[2],
+          sB[0] * xMult,
+          sB[1] * yMult,
+          sB[2]
+        );
       });
     });
 
@@ -945,7 +1024,7 @@ function ConstellationOverlay({
       linePositions: new Float32Array(lines),
       starPositions: new Float32Array(stars),
     };
-  }, []);
+  }, [layout.xScale, layout.isPortrait]);
 
   const lineColor =
     mood === 'dawn' ? '#FDE68A' : mood === 'snow' ? '#BAE6FD' : '#C4B5FD';
@@ -988,9 +1067,11 @@ function ConstellationOverlay({
 function CelestialAstrolabeArcs({
   mood,
   reducedMotion,
+  layout,
 }: {
   mood: ResolvedCosmicMood;
   reducedMotion: boolean;
+  layout: BackgroundLayout;
 }) {
   const groupRef = useRef<THREE.Group>(null!);
 
@@ -1004,7 +1085,7 @@ function CelestialAstrolabeArcs({
   const color = mood === 'dawn' ? '#FDE68A' : mood === 'snow' ? '#BAE6FD' : '#A78BFA';
 
   return (
-    <group ref={groupRef} position={[0, 0, -30]}>
+    <group ref={groupRef} position={[0, 0, -30]} scale={Math.max(0.58, layout.xScale)}>
       <mesh rotation={[0.45, 0.25, 0]}>
         <torusGeometry args={[16.5, 0.03, 6, 96]} />
         <meshBasicMaterial color={color} transparent opacity={0.075} depthWrite={false} />
@@ -1098,13 +1179,21 @@ function GalaxyLandmarks3D({
   sunbeamTexture,
   isLowPerformance,
   reducedMotion,
+  layout,
 }: {
   starTexture: THREE.Texture;
   flareTexture: THREE.Texture;
   sunbeamTexture: THREE.Texture;
   isLowPerformance: boolean;
   reducedMotion: boolean;
+  layout: BackgroundLayout;
 }) {
+  const xs = layout.xScale;
+  const os = layout.objScale;
+  const saturnBaseY = layout.isPortrait ? 5.4 : 2.3;
+  const cyanBaseY = layout.isPortrait ? -5.2 : -2.5;
+  const moonY = layout.isPortrait ? -6.2 : -4.6;
+  const pulsarY = layout.isPortrait ? 8.2 : 5.4;
   const saturnRef = useRef<THREE.Group>(null!);
   const saturnSphereRef = useRef<THREE.Mesh>(null!);
   const moonletOrbitRef = useRef<THREE.Group>(null!);
@@ -1171,7 +1260,7 @@ function GalaxyLandmarks3D({
     if (reducedMotion) return;
     const t = state.clock.elapsedTime;
     if (saturnRef.current) {
-      saturnRef.current.position.y = 2.3 + Math.sin(t * 0.35) * 0.35;
+      saturnRef.current.position.y = saturnBaseY + Math.sin(t * 0.35) * 0.35;
     }
     if (saturnSphereRef.current) {
       saturnSphereRef.current.rotation.y += delta * 0.08;
@@ -1187,7 +1276,7 @@ function GalaxyLandmarks3D({
     }
     if (cyanPlanetRef.current) {
       cyanPlanetRef.current.rotation.y += delta * 0.12;
-      cyanPlanetRef.current.position.y = -2.5 + Math.cos(t * 0.3) * 0.42;
+      cyanPlanetRef.current.position.y = cyanBaseY + Math.cos(t * 0.3) * 0.42;
     }
     if (goldMoonRef.current) {
       goldMoonRef.current.rotation.y += delta * 0.14;
@@ -1197,7 +1286,7 @@ function GalaxyLandmarks3D({
   return (
     <group>
       {/* Hero Ringed Gas Giant with Atmospheric Halo, Dust Belt & Twin Orbiting Moonlets */}
-      <group ref={saturnRef} position={[-8.6, 2.3, -15]}>
+      <group ref={saturnRef} position={[-8.6 * xs, saturnBaseY, -15]} scale={os}>
         <mesh ref={saturnSphereRef}>
           <sphereGeometry args={[1.55, 40, 40]} />
           <meshStandardMaterial
@@ -1278,7 +1367,7 @@ function GalaxyLandmarks3D({
       </group>
 
       {/* Banded Aqua-Cyan Exoplanet with Gossamer Ring */}
-      <group ref={cyanPlanetRef} position={[9.4, -2.5, -13.5]}>
+      <group ref={cyanPlanetRef} position={[9.4 * xs, cyanBaseY, -13.5]} scale={os}>
         <mesh>
           <sphereGeometry args={[1.1, 36, 36]} />
           <meshStandardMaterial
@@ -1312,7 +1401,7 @@ function GalaxyLandmarks3D({
       </group>
 
       {/* Cratered Golden Orbital Moon */}
-      <group position={[-4.4, -4.6, -9.8]}>
+      <group position={[-4.4 * Math.max(0.55, xs), moonY, -10.2]} scale={os}>
         <mesh ref={goldMoonRef}>
           <sphereGeometry args={[0.56, 28, 28]} />
           <meshStandardMaterial
@@ -1338,14 +1427,15 @@ function GalaxyLandmarks3D({
 
       {/* Radiant Pulsar Star with Polar Light Jets & Accretion Disk */}
       <PulsarStar3D
-        position={[11.8, 5.4, -21]}
+        position={[11.8 * xs, pulsarY, -21]}
         flareTexture={flareTexture}
         sunbeamTexture={sunbeamTexture}
         reducedMotion={reducedMotion}
+        scale={os}
       />
 
       {/* Drifting Mineral-Veined Space Asteroids in far margins */}
-      <SpaceAsteroids3D reducedMotion={reducedMotion} />
+      <SpaceAsteroids3D reducedMotion={reducedMotion} layout={layout} />
     </group>
   );
 }
@@ -1355,11 +1445,13 @@ function PulsarStar3D({
   flareTexture,
   sunbeamTexture,
   reducedMotion,
+  scale = 1,
 }: {
   position: [number, number, number];
   flareTexture: THREE.Texture;
   sunbeamTexture: THREE.Texture;
   reducedMotion: boolean;
+  scale?: number;
 }) {
   const groupRef = useRef<THREE.Group>(null!);
   const coreRef = useRef<THREE.Mesh>(null!);
@@ -1376,7 +1468,7 @@ function PulsarStar3D({
   });
 
   return (
-    <group ref={groupRef} position={position} rotation={[0.2, 0, -0.52]}>
+    <group ref={groupRef} position={position} rotation={[0.2, 0, -0.52]} scale={scale}>
       {/* Bright core */}
       <mesh ref={coreRef}>
         <sphereGeometry args={[0.38, 20, 20]} />
@@ -1435,9 +1527,19 @@ function PulsarStar3D({
   );
 }
 
-function SpaceAsteroids3D({ reducedMotion }: { reducedMotion: boolean }) {
+function SpaceAsteroids3D({
+  reducedMotion,
+  layout,
+}: {
+  reducedMotion: boolean;
+  layout: BackgroundLayout;
+}) {
   const r1 = useRef<THREE.Group>(null!);
   const r2 = useRef<THREE.Group>(null!);
+  const xs = layout.xScale;
+  const os = layout.objScale;
+  const y1 = layout.isPortrait ? -7.2 : -3.8;
+  const y2 = layout.isPortrait ? 3.4 : 2.6;
 
   useFrame((state, delta) => {
     if (reducedMotion) return;
@@ -1445,18 +1547,18 @@ function SpaceAsteroids3D({ reducedMotion }: { reducedMotion: boolean }) {
     if (r1.current) {
       r1.current.rotation.x += delta * 0.14;
       r1.current.rotation.y += delta * 0.18;
-      r1.current.position.y = -3.8 + Math.sin(t * 0.5) * 0.25;
+      r1.current.position.y = y1 + Math.sin(t * 0.5) * 0.25;
     }
     if (r2.current) {
       r2.current.rotation.x -= delta * 0.12;
       r2.current.rotation.z += delta * 0.16;
-      r2.current.position.y = 2.6 + Math.cos(t * 0.42) * 0.22;
+      r2.current.position.y = y2 + Math.cos(t * 0.42) * 0.22;
     }
   });
 
   return (
     <group>
-      <group ref={r1} position={[-13.2, -3.8, -16.5]}>
+      <group ref={r1} position={[-13.2 * xs, y1, -16.5]} scale={os}>
         <mesh scale={[1.15, 0.85, 1]}>
           <dodecahedronGeometry args={[0.62, 0]} />
           <meshStandardMaterial color="#312E81" roughness={0.82} metalness={0.2} />
@@ -1466,7 +1568,7 @@ function SpaceAsteroids3D({ reducedMotion }: { reducedMotion: boolean }) {
           <meshStandardMaterial color="#E879F9" emissive="#C084FC" emissiveIntensity={0.8} roughness={0.2} />
         </mesh>
       </group>
-      <group ref={r2} position={[12.8, 2.6, -18.5]}>
+      <group ref={r2} position={[12.8 * xs, y2, -18.5]} scale={os}>
         <mesh scale={[0.95, 1.1, 0.85]}>
           <dodecahedronGeometry args={[0.52, 0]} />
           <meshStandardMaterial color="#1E293B" roughness={0.85} metalness={0.25} />
@@ -1484,12 +1586,15 @@ function SpaceAsteroids3D({ reducedMotion }: { reducedMotion: boolean }) {
 function DistantShootingStars({
   isLowPerformance,
   reducedMotion,
+  layout,
 }: {
   isLowPerformance: boolean;
   reducedMotion: boolean;
+  layout: BackgroundLayout;
 }) {
   const geomRef = useRef<THREE.BufferGeometry>(null!);
   const count = isLowPerformance ? 2 : 5;
+  const xSpan = Math.max(0.52, layout.xScale);
 
   const metaRef = useRef<
     Array<{ x: number; y: number; z: number; vx: number; vy: number; len: number; delay: number; timer: number }>
@@ -1516,7 +1621,7 @@ function DistantShootingStars({
   useEffect(() => {
     const rand = createSeededRandom(6006);
     metaRef.current = Array.from({ length: count }, (_, i) => ({
-      x: -10 + rand() * 34,
+      x: (-10 + rand() * 34) * xSpan,
       y: 6 + rand() * 10,
       z: -18 - rand() * 10,
       vx: -(7 + rand() * 5),
@@ -1525,7 +1630,7 @@ function DistantShootingStars({
       delay: i * 2.6 + rand() * 1.5,
       timer: 0,
     }));
-  }, [count]);
+  }, [count, xSpan]);
 
   useFrame((_, delta) => {
     if (!geomRef.current || reducedMotion) return;
@@ -1824,11 +1929,26 @@ function ChristmasScenery3D({
   cloudTexture,
   flareTexture,
   reducedMotion,
+  layout,
 }: {
   cloudTexture: THREE.Texture;
   flareTexture: THREE.Texture;
   reducedMotion: boolean;
+  layout: BackgroundLayout;
 }) {
+  const xs = layout.xScale;
+  const os = layout.objScale;
+  const moonY = layout.isPortrait ? 7.6 : 4.6;
+  const prism1Y = layout.isPortrait ? 3.2 : 1.6;
+  const prism2Y = layout.isPortrait ? 3.6 : 2.0;
+  const cabinLY = layout.isPortrait ? -6.2 : -4.4;
+  const cabinRY = layout.isPortrait ? -6.6 : -4.9;
+  const tree1Y = layout.isPortrait ? -4.8 : -2.9;
+  const tree2Y = layout.isPortrait ? -5.2 : -3.4;
+  const tree3Y = layout.isPortrait ? -6.0 : -4.4;
+  const tree4Y = layout.isPortrait ? -6.2 : -4.6;
+  const hill1Y = layout.isPortrait ? -11.4 : -10.8;
+  const hill2Y = layout.isPortrait ? -12.0 : -11.4;
   const moonRef = useRef<THREE.Group>(null!);
   const prism1Ref = useRef<THREE.Mesh>(null!);
   const prism2Ref = useRef<THREE.Mesh>(null!);
@@ -1844,10 +1964,10 @@ function ChristmasScenery3D({
     const pts: number[] = [];
     for (let i = 0; i < 16; i++) {
       const t = i / 15;
-      pts.push(2.0 + t * 8.5, 6.2 - Math.sin(t * Math.PI) * 2.1 + t * 0.4, -18);
+      pts.push((2.0 + t * 8.5) * xs, (moonY + 1.6) - Math.sin(t * Math.PI) * 2.1 + t * 0.4, -18);
     }
     return new Float32Array(pts);
-  }, []);
+  }, [xs, moonY]);
 
   useEffect(() => {
     return () => frostMoonTex.dispose();
@@ -1864,22 +1984,22 @@ function ChristmasScenery3D({
       hill2Ref.current.scale.y = 0.9 + snowGrowthRef.current * 0.26;
     }
     if (moonRef.current) {
-      moonRef.current.position.y = 4.6 + Math.sin(t * 0.35) * 0.22;
+      moonRef.current.position.y = moonY + Math.sin(t * 0.35) * 0.22;
     }
     if (prism1Ref.current) {
       prism1Ref.current.rotation.y += delta * 0.35;
-      prism1Ref.current.position.y = 1.6 + Math.sin(t * 0.8) * 0.22;
+      prism1Ref.current.position.y = prism1Y + Math.sin(t * 0.8) * 0.22;
     }
     if (prism2Ref.current) {
       prism2Ref.current.rotation.y -= delta * 0.28;
-      prism2Ref.current.position.y = 2.0 + Math.cos(t * 0.7) * 0.24;
+      prism2Ref.current.position.y = prism2Y + Math.cos(t * 0.7) * 0.24;
     }
   });
 
   return (
     <group>
       {/* Distant Snow-Capped Alpine Mountain Range */}
-      <group position={[0, -5.8, -23.5]}>
+      <group position={[0, layout.isPortrait ? -7.2 : -5.8, -23.5]} scale={[Math.max(0.68, xs), os, 1]}>
         <AlpinePeak position={[-15, 1.5, 0]} radius={6.5} height={10.5} />
         <AlpinePeak position={[-7.5, 0.2, -1]} radius={5.8} height={8.4} />
         <AlpinePeak position={[0.5, -0.5, -1.5]} radius={6.2} height={7.2} />
@@ -1888,21 +2008,21 @@ function ChristmasScenery3D({
       </group>
 
       {/* Distant Moonlit Snow Hills along lower horizon (soft matte winter tones, thickening gently) */}
-      <mesh ref={hill1Ref} position={[-10, -10.8, -19]} scale={[2.6, 0.86, 1]}>
+      <mesh ref={hill1Ref} position={[-10 * xs, hill1Y, -19]} scale={[2.6, 0.86, 1]}>
         <sphereGeometry args={[5.5, 28, 18]} />
         <meshStandardMaterial color="#94A3B8" emissive="#CBD5E1" emissiveIntensity={0.14} roughness={0.96} />
       </mesh>
-      <mesh ref={hill2Ref} position={[9, -11.4, -21]} scale={[3.0, 0.9, 1]}>
+      <mesh ref={hill2Ref} position={[9 * xs, hill2Y, -21]} scale={[3.0, 0.9, 1]}>
         <sphereGeometry args={[5.5, 28, 18]} />
         <meshStandardMaterial color="#64748B" emissive="#94A3B8" emissiveIntensity={0.12} roughness={0.96} />
       </mesh>
 
       {/* Cozy Glowing Winter Cabins */}
-      <SnowyCabin3D position={[-10.9, -4.4, -15.2]} scale={0.92} rotationY={0.36} reducedMotion={reducedMotion} />
-      <SnowyCabin3D position={[11.4, -4.9, -17.6]} scale={0.78} rotationY={-0.42} reducedMotion={reducedMotion} />
+      <SnowyCabin3D position={[-10.9 * xs, cabinLY, -15.2]} scale={0.92 * os} rotationY={0.36} reducedMotion={reducedMotion} />
+      <SnowyCabin3D position={[11.4 * xs, cabinRY, -17.6]} scale={0.78 * os} rotationY={-0.42} reducedMotion={reducedMotion} />
 
       {/* Hero Flanking Snow-Dusted Pine Trees + Wrapped Gift Boxes */}
-      <group position={[-8.6, -2.9, -13.5]}>
+      <group position={[-8.6 * xs, tree1Y, -13.5]} scale={os}>
         <ChristmasTree3D position={[0, 0, 0]} scale={1.12} reducedMotion={reducedMotion} seed={701} />
         <mesh position={[-0.75, -1.15, 0.8]}>
           <boxGeometry args={[0.45, 0.4, 0.45]} />
@@ -1913,18 +2033,18 @@ function ChristmasScenery3D({
           <meshStandardMaterial color="#FACC15" roughness={0.35} />
         </mesh>
       </group>
-      <group position={[9.2, -3.4, -15.8]}>
+      <group position={[9.2 * xs, tree2Y, -15.8]} scale={os}>
         <ChristmasTree3D position={[0, 0, 0]} scale={0.86} reducedMotion={reducedMotion} seed={702} />
         <mesh position={[0.55, -0.95, 0.7]}>
           <boxGeometry args={[0.38, 0.32, 0.38]} />
           <meshStandardMaterial color="#38BDF8" roughness={0.4} />
         </mesh>
       </group>
-      <ChristmasTree3D position={[-12.8, -4.4, -19]} scale={0.62} reducedMotion={reducedMotion} seed={703} />
-      <ChristmasTree3D position={[12.8, -4.6, -20.5]} scale={0.56} reducedMotion={reducedMotion} seed={704} />
+      <ChristmasTree3D position={[-12.8 * xs, tree3Y, -19]} scale={0.62 * os} reducedMotion={reducedMotion} seed={703} />
+      <ChristmasTree3D position={[12.8 * xs, tree4Y, -20.5]} scale={0.56 * os} reducedMotion={reducedMotion} seed={704} />
 
       {/* Floating translucent ice-prism crystals on side margins */}
-      <mesh ref={prism1Ref} position={[-11.8, 1.6, -15.5]}>
+      <mesh ref={prism1Ref} position={[-11.8 * xs, prism1Y, -15.5]} scale={os}>
         <octahedronGeometry args={[0.42, 0]} />
         <meshStandardMaterial
           color="#BAE6FD"
@@ -1935,7 +2055,7 @@ function ChristmasScenery3D({
           roughness={0.12}
         />
       </mesh>
-      <mesh ref={prism2Ref} position={[11.6, 2.0, -16.8]}>
+      <mesh ref={prism2Ref} position={[11.6 * xs, prism2Y, -16.8]} scale={os}>
         <octahedronGeometry args={[0.36, 0]} />
         <meshStandardMaterial
           color="#E0F2FE"
@@ -1977,7 +2097,7 @@ function ChristmasScenery3D({
       </mesh>
 
       {/* Luminous Cratered Winter Moon with Double Ice Halo */}
-      <group ref={moonRef} position={[6.8, 4.6, -15.5]}>
+      <group ref={moonRef} position={[6.8 * xs, moonY, -15.5]} scale={os}>
         <mesh>
           <sphereGeometry args={[1.22, 32, 32]} />
           <meshStandardMaterial
@@ -2115,10 +2235,16 @@ function SnowfallOverlay({
 function MeteorScenery3D({
   cloudTexture,
   reducedMotion,
+  layout,
 }: {
   cloudTexture: THREE.Texture;
   reducedMotion: boolean;
+  layout: BackgroundLayout;
 }) {
+  const xs = layout.xScale;
+  const os = layout.objScale;
+  const moonY = layout.isPortrait ? 7.4 : 4.2;
+  const crystalY = layout.isPortrait ? -5.4 : -2.2;
   const moonGroup = useRef<THREE.Group>(null!);
   const cloudWispRef = useRef<THREE.Mesh>(null!);
   const crystalGroup = useRef<THREE.Group>(null!);
@@ -2156,7 +2282,7 @@ function MeteorScenery3D({
     if (reducedMotion) return;
     const t = state.clock.elapsedTime;
     if (moonGroup.current) {
-      moonGroup.current.position.y = 4.2 + Math.sin(t * 0.35) * 0.22;
+      moonGroup.current.position.y = moonY + Math.sin(t * 0.35) * 0.22;
     }
     if (cloudWispRef.current) {
       cloudWispRef.current.position.x = -0.3 + Math.sin(t * 0.22) * 0.9;
@@ -2173,7 +2299,7 @@ function MeteorScenery3D({
   return (
     <group>
       {/* Cratered Supermoon with Corona, Orbital Ring & Drifting Cloud Wisp */}
-      <group ref={moonGroup} position={[-7.5, 4.2, -14.5]}>
+      <group ref={moonGroup} position={[-7.5 * xs, moonY, -14.5]} scale={os}>
         <mesh>
           <sphereGeometry args={[1.38, 36, 36]} />
           <meshStandardMaterial
@@ -2216,7 +2342,7 @@ function MeteorScenery3D({
       </group>
 
       {/* Nested Rotating Celestial Astrolabe & Orbiting Crystal Shards */}
-      <group ref={crystalGroup} position={[8.6, -2.2, -13.5]}>
+      <group ref={crystalGroup} position={[8.6 * xs, crystalY, -13.5]} scale={os}>
         <mesh>
           <octahedronGeometry args={[0.92, 0]} />
           <meshStandardMaterial
@@ -2265,12 +2391,15 @@ function MeteorShowerOverlay({
   flareTexture,
   isLowPerformance,
   reducedMotion,
+  layout,
 }: {
   dotTexture: THREE.Texture;
   flareTexture: THREE.Texture;
   isLowPerformance: boolean;
   reducedMotion: boolean;
+  layout: BackgroundLayout;
 }) {
+  const xSpan = Math.max(0.52, layout.xScale);
   const streakGeomRef = useRef<THREE.BufferGeometry>(null!);
   const headsRef = useRef<THREE.Points>(null!);
   const bolideGeomRef = useRef<THREE.BufferGeometry>(null!);
@@ -2325,7 +2454,7 @@ function MeteorShowerOverlay({
     metaRef.current = Array.from({ length: count }, () => {
       const speed = 6 + rand() * 8.5;
       return {
-        x: (rand() - 0.5) * 38,
+        x: (rand() - 0.5) * 38 * xSpan,
         y: rand() * 22 - 4,
         z: -rand() * 18 - 5,
         vx: -speed * 0.85,
@@ -2338,7 +2467,7 @@ function MeteorShowerOverlay({
     bolideMetaRef.current = Array.from({ length: bolideCount }, () => {
       const speed = 9 + bRand() * 4.5;
       return {
-        x: (bRand() - 0.5) * 36,
+        x: (bRand() - 0.5) * 36 * xSpan,
         y: bRand() * 18,
         z: -bRand() * 12 - 8,
         vx: -speed * 0.86,
@@ -2346,7 +2475,7 @@ function MeteorShowerOverlay({
         len: 3.4 + bRand() * 1.6,
       };
     });
-  }, [count, bolideCount]);
+  }, [count, bolideCount, xSpan]);
 
   useFrame((_, delta) => {
     if (reducedMotion) return;
@@ -2500,6 +2629,7 @@ const OCEAN_VERTEX_SHADER = /* glsl */ `
 
 const OCEAN_FRAGMENT_SHADER = /* glsl */ `
   uniform float uTime;
+  uniform float uSunSpread;
   varying vec2 vUv;
 
   void main() {
@@ -2522,7 +2652,7 @@ const OCEAN_FRAGMENT_SHADER = /* glsl */ `
     col += vec3(0.99, 0.78, 0.52) * crest * 0.16;
 
     // Narrowing golden sun-path reflection dancing down the center toward shore
-    float spread = mix(0.22, 0.055, pow(y, 0.75));
+    float spread = mix(0.22, 0.055, pow(y, 0.75)) * uSunSpread;
     float dx = (vUv.x - 0.5) / spread;
     float sunBand = exp(-dx * dx * 2.1);
     float sparkle = smoothstep(0.32, 0.95, 0.5 + 0.5 * sin(y * 92.0 + uTime * 2.4 + wave1 * 2.2) * cos(vUv.x * 110.0 - uTime * 1.7));
@@ -2543,9 +2673,25 @@ const OCEAN_FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
-function SunriseOcean3D({ reducedMotion }: { reducedMotion: boolean }) {
+function SunriseOcean3D({
+  reducedMotion,
+  sunSpread,
+}: {
+  reducedMotion: boolean;
+  sunSpread: number;
+}) {
   const matRef = useRef<THREE.ShaderMaterial>(null!);
-  const uniforms = useMemo(() => ({ uTime: { value: 0 } }), []);
+  const uniforms = useMemo(
+    () => ({ uTime: { value: 0 }, uSunSpread: { value: sunSpread } }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
+  useEffect(() => {
+    if (matRef.current) {
+      matRef.current.uniforms.uSunSpread.value = sunSpread;
+    }
+  }, [sunSpread]);
 
   useFrame((_, delta) => {
     if (matRef.current && !reducedMotion) {
@@ -2567,7 +2713,15 @@ function SunriseOcean3D({ reducedMotion }: { reducedMotion: boolean }) {
   );
 }
 
-function SandyShore3D({ reducedMotion }: { reducedMotion: boolean }) {
+function SandyShore3D({
+  reducedMotion,
+  layout,
+}: {
+  reducedMotion: boolean;
+  layout: BackgroundLayout;
+}) {
+  const xs = layout.xScale;
+  const os = layout.objScale;
   const sandTex = useMemo(() => createBeachSandTexture(707), []);
   const lanternLRef = useRef<THREE.Mesh>(null!);
   const lanternRRef = useRef<THREE.Mesh>(null!);
@@ -2610,17 +2764,17 @@ function SandyShore3D({ reducedMotion }: { reducedMotion: boolean }) {
       </mesh>
 
       {/* Flanking undulating sandbank mounds */}
-      <mesh position={[-10.6, -6.15, -10.8]} scale={[2.4, 0.58, 1.5]}>
+      <mesh position={[-10.6 * xs, -6.15, -10.8]} scale={[2.4 * os, 0.58, 1.5]}>
         <sphereGeometry args={[2.8, 22, 14]} />
         <meshStandardMaterial color="#7C5145" emissive="#451A24" emissiveIntensity={0.2} roughness={0.9} />
       </mesh>
-      <mesh position={[11.2, -6.2, -11.4]} scale={[2.6, 0.6, 1.5]}>
+      <mesh position={[11.2 * xs, -6.2, -11.4]} scale={[2.6 * os, 0.6, 1.5]}>
         <sphereGeometry args={[2.9, 22, 14]} />
         <meshStandardMaterial color="#7C5145" emissive="#451A24" emissiveIntensity={0.2} roughness={0.9} />
       </mesh>
 
       {/* Smooth coastal rocks catching warm sunrise rim light */}
-      <group position={[-8.8, -5.82, -11.5]}>
+      <group position={[-8.8 * xs, -5.82, -11.5]} scale={os}>
         <mesh scale={[1.35, 0.62, 0.95]}>
           <dodecahedronGeometry args={[0.72, 0]} />
           <meshStandardMaterial color="#3B2330" emissive="#6B2745" emissiveIntensity={0.18} roughness={0.85} />
@@ -2630,7 +2784,7 @@ function SandyShore3D({ reducedMotion }: { reducedMotion: boolean }) {
           <meshStandardMaterial color="#2D1B2A" roughness={0.88} />
         </mesh>
       </group>
-      <group position={[9.4, -5.86, -12.0]}>
+      <group position={[9.4 * xs, -5.86, -12.0]} scale={os}>
         <mesh scale={[1.45, 0.58, 1.0]}>
           <dodecahedronGeometry args={[0.68, 0]} />
           <meshStandardMaterial color="#3B2330" emissive="#6B2745" emissiveIntensity={0.18} roughness={0.85} />
@@ -2642,7 +2796,7 @@ function SandyShore3D({ reducedMotion }: { reducedMotion: boolean }) {
       </group>
 
       {/* Tiny warm glowing beach lanterns near the palm groves */}
-      <group position={[-9.5, -5.42, -10.4]}>
+      <group position={[-9.5 * xs, -5.42, -10.4]} scale={os}>
         <mesh ref={lanternLRef}>
           <sphereGeometry args={[0.14, 12, 12]} />
           <meshBasicMaterial color="#FEF08A" />
@@ -2658,7 +2812,7 @@ function SandyShore3D({ reducedMotion }: { reducedMotion: boolean }) {
           />
         </mesh>
       </group>
-      <group position={[9.9, -5.46, -11.0]}>
+      <group position={[9.9 * xs, -5.46, -11.0]} scale={os}>
         <mesh ref={lanternRRef}>
           <sphereGeometry args={[0.13, 12, 12]} />
           <meshBasicMaterial color="#FEF08A" />
@@ -2853,21 +3007,29 @@ function Sailboat3D({
   );
 }
 
-function DawnBirds3D({ reducedMotion }: { reducedMotion: boolean }) {
+function DawnBirds3D({
+  reducedMotion,
+  xScale = 1,
+  yOffset = 0,
+}: {
+  reducedMotion: boolean;
+  xScale?: number;
+  yOffset?: number;
+}) {
   const flockRef = useRef<THREE.Group>(null!);
   const wingRefs = useRef<Array<THREE.Group | null>>([]);
 
   const birds = useMemo(
     () => [
-      { x: -3.2, y: 1.8, z: -15.5, s: 1.0, phase: 0.0 },
-      { x: -2.1, y: 2.3, z: -15.8, s: 0.8, phase: 1.1 },
-      { x: -4.2, y: 1.4, z: -16.0, s: 0.72, phase: 2.3 },
-      { x: 2.6, y: 2.5, z: -15.6, s: 0.92, phase: 0.7 },
-      { x: 3.7, y: 2.0, z: -16.1, s: 0.75, phase: 1.8 },
-      { x: 1.5, y: 2.9, z: -16.3, s: 0.65, phase: 2.9 },
-      { x: 0.2, y: 1.5, z: -15.9, s: 0.82, phase: 3.5 },
+      { x: -3.2 * xScale, y: 1.8 + yOffset, z: -15.5, s: 1.0, phase: 0.0 },
+      { x: -2.1 * xScale, y: 2.3 + yOffset, z: -15.8, s: 0.8, phase: 1.1 },
+      { x: -4.2 * xScale, y: 1.4 + yOffset, z: -16.0, s: 0.72, phase: 2.3 },
+      { x: 2.6 * xScale, y: 2.5 + yOffset, z: -15.6, s: 0.92, phase: 0.7 },
+      { x: 3.7 * xScale, y: 2.0 + yOffset, z: -16.1, s: 0.75, phase: 1.8 },
+      { x: 1.5 * xScale, y: 2.9 + yOffset, z: -16.3, s: 0.65, phase: 2.9 },
+      { x: 0.2 * xScale, y: 1.5 + yOffset, z: -15.9, s: 0.82, phase: 3.5 },
     ],
-    []
+    [xScale, yOffset]
   );
 
   useFrame((state) => {
@@ -2914,11 +3076,16 @@ function DawnScenery3D({
   sunbeamTexture,
   cloudTexture,
   reducedMotion,
+  layout,
 }: {
   sunbeamTexture: THREE.Texture;
   cloudTexture: THREE.Texture;
   reducedMotion: boolean;
+  layout: BackgroundLayout;
 }) {
+  const xs = layout.xScale;
+  const os = layout.objScale;
+  const cloudYBoost = layout.isPortrait ? 2.2 : 0;
   const sunGroup = useRef<THREE.Group>(null!);
   const raysRef = useRef<THREE.Group>(null!);
   const cloudsRef = useRef<THREE.Group>(null!);
@@ -3008,37 +3175,44 @@ function DawnScenery3D({
         </mesh>
 
         {/* Animated Shimmering GLSL Ocean with Sun-Path Reflection & Foam Shoreline */}
-        <SunriseOcean3D reducedMotion={reducedMotion} />
+        <SunriseOcean3D reducedMotion={reducedMotion} sunSpread={layout.oceanSunSpread} />
 
         {/* Warm Sandy Shoreline, Wet-Sand Glint, Coastal Rocks & Glowing Beach Lanterns */}
-        <SandyShore3D reducedMotion={reducedMotion} />
+        <SandyShore3D reducedMotion={reducedMotion} layout={layout} />
 
         {/* Distant Low Coastal Headlands framing the open bay */}
-        <mesh position={[-17.2, -5.9, -22.5]} scale={[2.8, 0.72, 1.2]}>
+        <mesh position={[-17.2 * xs, -5.9, -22.5]} scale={[2.8 * os, 0.72, 1.2]}>
           <sphereGeometry args={[3.4, 24, 16]} />
           <meshStandardMaterial color="#271233" emissive="#581c4f" emissiveIntensity={0.2} roughness={0.95} />
         </mesh>
-        <mesh position={[17.5, -6.0, -22.5]} scale={[3.0, 0.75, 1.2]}>
+        <mesh position={[17.5 * xs, -6.0, -22.5]} scale={[3.0 * os, 0.75, 1.2]}>
           <sphereGeometry args={[3.5, 24, 16]} />
           <meshStandardMaterial color="#271233" emissive="#581c4f" emissiveIntensity={0.2} roughness={0.95} />
         </mesh>
 
         {/* Distant Bobbing Sailboat on the golden bay */}
-        <Sailboat3D position={[5.6, -5.32, -16.8]} reducedMotion={reducedMotion} />
+        <Sailboat3D
+          position={[5.6 * Math.max(0.48, xs), -5.32, -16.8]}
+          reducedMotion={reducedMotion}
+        />
 
         {/* 4 Swaying Tropical Palm Trees framing the left & right beach wings */}
-        <PalmTree3D position={[-11.0, -5.9, -12.2]} scale={1.08} leanDir={1} reducedMotion={reducedMotion} swayPhase={0} />
-        <PalmTree3D position={[-13.8, -5.7, -15.4]} scale={0.86} leanDir={1} reducedMotion={reducedMotion} swayPhase={1.4} />
-        <PalmTree3D position={[11.4, -5.9, -13.0]} scale={1.05} leanDir={-1} reducedMotion={reducedMotion} swayPhase={0.7} />
-        <PalmTree3D position={[14.0, -5.6, -16.0]} scale={0.82} leanDir={-1} reducedMotion={reducedMotion} swayPhase={2.2} />
+        <PalmTree3D position={[-11.0 * xs, -5.9, -12.2]} scale={1.08 * os} leanDir={1} reducedMotion={reducedMotion} swayPhase={0} />
+        <PalmTree3D position={[-13.8 * xs, -5.7, -15.4]} scale={0.86 * os} leanDir={1} reducedMotion={reducedMotion} swayPhase={1.4} />
+        <PalmTree3D position={[11.4 * xs, -5.9, -13.0]} scale={1.05 * os} leanDir={-1} reducedMotion={reducedMotion} swayPhase={0.7} />
+        <PalmTree3D position={[14.0 * xs, -5.6, -16.0]} scale={0.82 * os} leanDir={-1} reducedMotion={reducedMotion} swayPhase={2.2} />
       </group>
 
       {/* Gliding Morning Seagull Silhouettes */}
-      <DawnBirds3D reducedMotion={reducedMotion} />
+      <DawnBirds3D
+        reducedMotion={reducedMotion}
+        xScale={Math.max(0.58, xs)}
+        yOffset={layout.isPortrait ? 1.1 : 0}
+      />
 
       {/* Sculpted Multi-Puff Pastel Dawn Clouds + Wispy Streaks */}
       <group ref={cloudsRef}>
-        <group position={[-8.6, 2.7, -14.5]}>
+        <group position={[-8.6 * xs, 2.7 + cloudYBoost, -14.5]} scale={os}>
           <mesh position={[0, 0, 0]}>
             <sphereGeometry args={[1.15, 22, 22]} />
             <meshStandardMaterial color="#FDA4AF" emissive="#FB7185" emissiveIntensity={0.24} transparent opacity={0.58} />
@@ -3053,7 +3227,7 @@ function DawnScenery3D({
           </mesh>
         </group>
 
-        <group position={[8.8, 3.1, -15.5]}>
+        <group position={[8.8 * xs, 3.1 + cloudYBoost, -15.5]} scale={os}>
           <mesh position={[0, 0, 0]}>
             <sphereGeometry args={[1.05, 22, 22]} />
             <meshStandardMaterial color="#FDE68A" emissive="#F59E0B" emissiveIntensity={0.24} transparent opacity={0.55} />
@@ -3068,11 +3242,11 @@ function DawnScenery3D({
           </mesh>
         </group>
 
-        <mesh position={[-4.5, 4.5, -18]}>
+        <mesh position={[-4.5 * xs, 4.5 + cloudYBoost, -18]} scale={os}>
           <planeGeometry args={[12, 3.4]} />
           <meshBasicMaterial map={cloudTexture} color="#FDBA74" transparent opacity={0.22} depthWrite={false} />
         </mesh>
-        <mesh position={[5.2, 5.2, -19]}>
+        <mesh position={[5.2 * xs, 5.2 + cloudYBoost, -19]} scale={os}>
           <planeGeometry args={[11, 3.2]} />
           <meshBasicMaterial map={cloudTexture} color="#FDA4AF" transparent opacity={0.2} depthWrite={false} />
         </mesh>

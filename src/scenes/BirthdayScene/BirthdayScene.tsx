@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { Flame, Wind, RotateCcw, ArrowRight, Heart, Sparkles } from 'lucide-react';
+import { Wind, RotateCcw, ArrowRight, Sparkles } from 'lucide-react';
 import { useExperienceStore } from '@/stores/useExperienceStore';
 import { audioManager } from '@/utils/audioManager';
 import { triggerBirthdayConfetti } from '@/components/effects/ConfettiBurst';
@@ -47,7 +47,7 @@ export function BirthdayScene() {
       </motion.div>
 
       {/* Middle Spacer for 3D Cake (Interactive Canvas in background) */}
-      <div className="flex-1 w-full flex items-center justify-center my-4 pointer-events-none">
+      <div className="flex-1 w-full flex items-end justify-center pb-1 my-4 pointer-events-none">
         <p className="text-[12px] text-white/80 glass-clear px-3.5 py-1.5 rounded-full">
           {candleBlown ? "✨ Nến đã được thổi tắt trọn vẹn" : "Chạm và kéo bánh kem để xoay 3D"}
         </p>

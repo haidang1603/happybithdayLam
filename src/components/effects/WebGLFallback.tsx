@@ -40,9 +40,9 @@ export function WebGLFallback() {
         }}
       />
       {/* Nebula Depth Glows */}
-      <div className="absolute -top-36 -left-36 w-[30rem] h-[30rem] rounded-full bg-purple-600/20 blur-3xl" />
-      <div className="absolute top-1/2 -right-36 w-[28rem] h-[28rem] rounded-full bg-sky-500/18 blur-3xl" />
-      <div className="absolute -bottom-36 left-1/3 w-[26rem] h-[26rem] rounded-full bg-fuchsia-500/16 blur-3xl" />
+      <div className="absolute -top-28 -left-28 sm:-top-36 sm:-left-36 w-64 h-64 sm:w-[30rem] sm:h-[30rem] rounded-full bg-purple-600/20 blur-3xl" />
+      <div className="absolute top-1/2 -right-24 sm:-right-36 w-60 h-60 sm:w-[28rem] sm:h-[28rem] rounded-full bg-sky-500/18 blur-3xl" />
+      <div className="absolute -bottom-24 left-1/4 sm:-bottom-36 sm:left-1/3 w-56 h-56 sm:w-[26rem] sm:h-[26rem] rounded-full bg-fuchsia-500/16 blur-3xl" />
 
       {/* Deterministic Twinkling Stars & Diamond Flares */}
       <div className="absolute inset-0">
