@@ -227,7 +227,7 @@ export function CosmicCompanion() {
             wasDraggingRef.current = false;
           }, 120);
         }}
-        className={`absolute bottom-20 sm:bottom-24 right-3 sm:right-6 flex flex-col items-end ${
+        className={`absolute bottom-[calc(env(safe-area-inset-bottom)+80px)] sm:bottom-24 right-3 sm:right-6 flex flex-col items-end ${
           isLightboxOpen ? 'pointer-events-none' : 'pointer-events-auto'
         }`}
       >
@@ -235,9 +235,9 @@ export function CosmicCompanion() {
           <motion.button
             type="button"
             onClick={handleWakeUp}
-            whileHover={reducedMotion ? undefined : { scale: 1.06 }}
-            whileTap={{ scale: 0.94 }}
-            className="glass-dock rounded-full p-1.5 pr-3 border border-purple-400/35 shadow-xl flex items-center gap-2 cursor-pointer group"
+            whileHover={reducedMotion ? undefined : { scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            className="glass-dock rounded-full p-1.5 pr-3.5 flex items-center gap-2 cursor-pointer group"
             title={`Đánh thức ${COMPANION_NAME}`}
             aria-label={`Đánh thức ${COMPANION_NAME}`}
           >
@@ -248,71 +248,71 @@ export function CosmicCompanion() {
               compact
               className="w-9 h-9"
             />
-            <span className="text-[11px] font-semibold text-slate-200 group-hover:text-white font-heading">
+            <span className="text-[12px] font-medium text-white/90 group-hover:text-white">
               {COMPANION_NAME} zZ
             </span>
           </motion.button>
         ) : (
           <div className="relative flex flex-col items-end">
-            {/* Speech & Quick Interaction Bubble */}
+            {/* Speech & Quick Interaction Bubble (Liquid Glass Regular) */}
             <AnimatePresence>
               {isBubbleOpen && (
                 <motion.div
                   initial={{ opacity: 0, y: 10, scale: 0.94 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 8, scale: 0.94 }}
-                  transition={{ duration: 0.22 }}
+                  transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
                   onPointerDownCapture={(e) => e.stopPropagation()}
-                  className="mb-2 w-60 sm:w-64 max-w-[calc(100vw-24px)] glass-panel-glow rounded-2xl p-3 border border-purple-400/35 shadow-2xl text-left"
+                  className="mb-2.5 w-64 sm:w-72 max-w-[calc(100vw-24px)] glass-dock rounded-[22px] p-3.5 text-left"
                 >
                   <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-purple-200 font-heading tracking-wide">
-                      <Sparkles className="w-3 h-3 text-yellow-300" />
+                    <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-white tracking-[-0.01em]">
+                      <Sparkles className="w-3.5 h-3.5 text-[#F5C451]" />
                       {COMPANION_NAME}
                     </span>
                     <button
                       type="button"
                       onClick={() => setHiddenFor({ triggerKey, token: activeToken })}
-                      className="p-0.5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                      className="w-6 h-6 rounded-full flex items-center justify-center text-white/55 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                       aria-label="Thu gọn lời thoại"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
 
-                  <p className="text-xs text-slate-100 leading-relaxed mb-2.5">
+                  <p className="text-[13px] text-[#F5F5F7] leading-[1.45] mb-3">
                     {activeMessage.text}
                   </p>
 
-                  <div className="flex items-center justify-between gap-1.5 pt-1.5 border-t border-white/10">
+                  <div className="flex items-center gap-1.5 pt-2.5 border-t border-white/[0.12]">
                     <button
                       type="button"
                       onClick={handlePatHead}
-                      className="flex-1 py-1 px-2 rounded-lg bg-pink-500/20 hover:bg-pink-500/35 border border-pink-400/30 text-[11px] font-medium text-pink-100 flex items-center justify-center gap-1 transition-colors cursor-pointer active:scale-95"
+                      className="flex-1 min-h-[34px] px-2.5 rounded-full bg-white/[0.1] hover:bg-white/[0.16] text-[12px] font-medium text-white/95 flex items-center justify-center gap-1.5 transition-colors cursor-pointer active:scale-95"
                       title="Xoa đầu Đăng"
                     >
-                      <Hand className="w-3 h-3 text-pink-300" />
+                      <Hand className="w-3.5 h-3.5 text-rose-300" />
                       <span>Xoa đầu</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={handleCheerQuote}
-                      className="flex-1 py-1 px-2 rounded-lg bg-purple-500/20 hover:bg-purple-500/35 border border-purple-400/30 text-[11px] font-medium text-purple-100 flex items-center justify-center gap-1 transition-colors cursor-pointer active:scale-95"
+                      className="flex-1 min-h-[34px] px-2.5 rounded-full bg-white/[0.1] hover:bg-white/[0.16] text-[12px] font-medium text-white/95 flex items-center justify-center gap-1.5 transition-colors cursor-pointer active:scale-95"
                       title="Nghe Đăng nói chuyện"
                     >
-                      <MessageCircleHeart className="w-3 h-3 text-cyan-300" />
+                      <MessageCircleHeart className="w-3.5 h-3.5 text-sky-300" />
                       <span>Cổ vũ</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={handleMinimize}
-                      className="py-1 px-2 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-[11px] text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer active:scale-95"
+                      className="min-w-[34px] min-h-[34px] rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-white/75 hover:text-white flex items-center justify-center transition-colors cursor-pointer active:scale-95"
                       title="Cho Đăng ngủ gọn ở góc"
                       aria-label="Ngủ gọn"
                     >
-                      <Moon className="w-3 h-3" />
+                      <Moon className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </motion.div>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { Suspense, lazy, useEffect, useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useExperienceStore } from '@/stores/useExperienceStore';
 import { CanvasContainer } from '@/components3d/CanvasContainer';
@@ -7,25 +7,44 @@ import { MusicPlayer } from '@/features/music-player/MusicPlayer';
 import { AccessibilityBar } from '@/components/ui/AccessibilityBar';
 import { MemoryLightbox } from '@/features/memories/MemoryLightbox';
 import { CosmicCompanion } from '@/features/companion/CosmicCompanion';
+import { SnowGroundOverlay } from '@/components/effects/SnowGroundOverlay';
 
-// Scenes
+// Eager portal scene for instant first paint; lazy-load subsequent scenes
 import { GalaxyPortalScene } from '@/scenes/GalaxyPortal/GalaxyPortalScene';
-import { BirthdayScene } from '@/scenes/BirthdayScene/BirthdayScene';
-import { MemoryScene } from '@/scenes/MemoryScene/MemoryScene';
-import { GiftScene } from '@/scenes/GiftScene/GiftScene';
-import { BouquetScene } from '@/scenes/BouquetScene/BouquetScene';
-import { LetterScene } from '@/scenes/LetterScene/LetterScene';
-import { FinaleScene } from '@/scenes/FinaleScene/FinaleScene';
+const BirthdayScene = lazy(() =>
+  import('@/scenes/BirthdayScene/BirthdayScene').then((m) => ({ default: m.BirthdayScene }))
+);
+const MemoryScene = lazy(() =>
+  import('@/scenes/MemoryScene/MemoryScene').then((m) => ({ default: m.MemoryScene }))
+);
+const GiftScene = lazy(() =>
+  import('@/scenes/GiftScene/GiftScene').then((m) => ({ default: m.GiftScene }))
+);
+const BouquetScene = lazy(() =>
+  import('@/scenes/BouquetScene/BouquetScene').then((m) => ({ default: m.BouquetScene }))
+);
+const LetterScene = lazy(() =>
+  import('@/scenes/LetterScene/LetterScene').then((m) => ({ default: m.LetterScene }))
+);
+const FinaleScene = lazy(() =>
+  import('@/scenes/FinaleScene/FinaleScene').then((m) => ({ default: m.FinaleScene }))
+);
 
 // Utilities
 import { detectWebGLSupport, detectIsMobile } from '@/utils/webglDetect';
 import { resolveCosmicMood } from '@/utils/cosmicMood';
+import { audioManager } from '@/utils/audioManager';
 
 export default function App() {
   const currentScene = useExperienceStore((state) => state.currentScene);
+  const hasEntered = useExperienceStore((state) => state.hasEntered);
+  const activeMemoryId = useExperienceStore((state) => state.activeMemoryId);
   const cosmicMood = useExperienceStore((state) => state.cosmicMood);
   const setWebGLSupported = useExperienceStore((state) => state.setWebGLSupported);
   const setLowPerformance = useExperienceStore((state) => state.setLowPerformance);
+  const setReducedMotion = useExperienceStore((state) => state.setReducedMotion);
+  const nextScene = useExperienceStore((state) => state.nextScene);
+  const prevScene = useExperienceStore((state) => state.prevScene);
 
   const resolvedMood = useMemo(() => resolveCosmicMood(cosmicMood), [cosmicMood]);
 
@@ -47,12 +66,41 @@ export default function App() {
     if (detectIsMobile()) {
       setLowPerformance(true);
     }
-  }, [setWebGLSupported, setLowPerformance]);
+
+    // 3. Respect OS reduced-motion preference
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setReducedMotion(true);
+    }
+  }, [setWebGLSupported, setLowPerformance, setReducedMotion]);
+
+  // Keyboard navigation between scenes (ArrowLeft / ArrowRight)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!hasEntered || activeMemoryId !== null) return;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const tag = (document.activeElement?.tagName ?? '').toUpperCase();
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      if (e.key === 'ArrowRight') {
+        audioManager.playButtonSfx();
+        nextScene();
+      } else if (e.key === 'ArrowLeft') {
+        audioManager.playButtonSfx();
+        prevScene();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [hasEntered, activeMemoryId, nextScene, prevScene]);
 
   return (
     <div className={`relative min-h-screen w-full ${moodBackgroundClass} text-[#F8FAFC] overflow-x-hidden transition-colors duration-1000`}>
       {/* 3D WebGL Canvas Layer */}
       <CanvasContainer />
+
+      {/* Bottom Accumulating Snowbank (active in Snow mood) */}
+      <SnowGroundOverlay />
 
       {/* Floating System Controllers */}
       <MusicPlayer />
@@ -65,6 +113,13 @@ export default function App() {
 
       {/* Scene Content Transitions */}
       <main className="relative z-10 w-full min-h-screen pointer-events-none">
+        <Suspense
+          fallback={
+            <div className="w-full min-h-screen flex items-center justify-center">
+              <div className="w-8 h-8 rounded-full border-2 border-purple-400/40 border-t-purple-300 animate-spin" />
+            </div>
+          }
+        >
         <AnimatePresence mode="wait">
           {currentScene === 'portal' && (
             <motion.div
@@ -157,6 +212,7 @@ export default function App() {
             </motion.div>
           )}
         </AnimatePresence>
+        </Suspense>
       </main>
     </div>
   );

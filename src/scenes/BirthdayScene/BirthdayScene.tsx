@@ -27,29 +27,29 @@ export function BirthdayScene() {
   };
 
   return (
-    <div className="relative min-h-screen flex flex-col justify-between items-center px-4 pt-16 pb-28 z-10 select-none pointer-events-none">
-      {/* Top Header Card */}
+    <div className="relative min-h-screen flex flex-col justify-between items-center px-4 pt-20 sm:pt-16 pb-28 z-10 select-none pointer-events-none">
+      {/* Top Header */}
       <motion.div
-        initial={{ opacity: 0, y: -20 }}
+        initial={{ opacity: 0, y: -16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8 }}
+        transition={{ duration: 0.7, ease: [0.32, 0.72, 0, 1] }}
         className="text-center max-w-xl mx-auto space-y-2 pointer-events-auto"
       >
-        <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-purple-500/20 text-purple-300 border border-purple-400/30">
-          ✦ VŨ TRỤ SINH NHẬT ✦
+        <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[12px] font-medium glass-clear text-white/85">
+          ✦ Vũ trụ sinh nhật
         </span>
-        <h2 className="text-3xl sm:text-4xl md:text-5xl font-black font-heading tracking-tight bg-gradient-to-r from-yellow-300 via-pink-300 to-purple-400 bg-clip-text text-transparent drop-shadow-md">
+        <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold font-heading tracking-[-0.03em] bg-gradient-to-b from-white via-white to-[#F5C451] bg-clip-text text-transparent">
           {birthdayConfig.cake.heading}
         </h2>
-        <p className="text-slate-300 text-xs sm:text-sm">
+        <p className="text-[var(--apple-label-2)] text-[13px] sm:text-sm">
           {birthdayConfig.cake.subtitle}
         </p>
       </motion.div>
 
       {/* Middle Spacer for 3D Cake (Interactive Canvas in background) */}
       <div className="flex-1 w-full flex items-center justify-center my-4 pointer-events-none">
-        <p className="text-[11px] text-slate-400 bg-black/40 px-3 py-1 rounded-full backdrop-blur-sm border border-white/5">
-          {candleBlown ? "✨ Nến đã được thổi tắt trọn vẹn!" : "💡 Chạm trực tiếp vào bánh kem hoặc nến để tương tác xoay 3D"}
+        <p className="text-[12px] text-white/80 glass-clear px-3.5 py-1.5 rounded-full">
+          {candleBlown ? "✨ Nến đã được thổi tắt trọn vẹn" : "Chạm và kéo bánh kem để xoay 3D"}
         </p>
       </div>
 
@@ -59,53 +59,57 @@ export function BirthdayScene() {
           {!candleBlown ? (
             <motion.div
               key="unblown"
-              initial={{ opacity: 0, y: 16 }}
+              initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -16 }}
-              className="glass-panel-glow rounded-2xl px-4 py-3 text-center space-y-2.5"
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+              className="glass-panel rounded-[24px] px-5 py-4 text-center space-y-3"
             >
-              <p className="text-[11px] sm:text-xs text-yellow-200 font-medium italic">
+              <p className="text-[13px] text-[var(--apple-label-2)] leading-[1.45]">
                 {birthdayConfig.cake.candleWish}
               </p>
 
               <button
+                type="button"
                 onClick={handleBlowCandle}
-                className="mx-auto py-2 px-5 rounded-full bg-gradient-to-r from-amber-500 via-pink-600 to-purple-600 text-white font-bold text-xs tracking-wider uppercase shadow-xl glow-gold hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer"
+                className="apple-btn-primary text-[14px] w-full sm:w-auto"
               >
-                <Wind className="w-4 h-4 text-yellow-300 animate-pulse" />
+                <Wind className="w-4 h-4 text-[#F5C451]" />
                 <span>{birthdayConfig.cake.blowButtonText}</span>
               </button>
             </motion.div>
           ) : (
             <motion.div
               key="blown"
-              initial={{ opacity: 0, scale: 0.92 }}
+              initial={{ opacity: 0, scale: 0.94 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.92 }}
-              className="glass-panel-glow rounded-2xl px-4 py-3 text-center space-y-2.5 border-yellow-400/40"
+              exit={{ opacity: 0, scale: 0.94 }}
+              transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+              className="glass-panel rounded-[24px] px-5 py-4 text-center space-y-3"
             >
-              <div className="flex items-center justify-center gap-1.5 text-yellow-400 font-bold text-xs sm:text-sm font-heading">
+              <div className="flex items-center justify-center gap-1.5 text-[#F5C451] font-semibold text-[14px]">
                 <Sparkles className="w-4 h-4" />
-                <span>ĐIỀU ƯỚC ĐÃ ĐƯỢC GỬI ĐI!</span>
-                <Sparkles className="w-4 h-4" />
+                <span>Điều ước đã được gửi đi!</span>
               </div>
 
-              <p className="text-[11px] sm:text-xs text-slate-200 leading-relaxed">
+              <p className="text-[13px] text-[var(--apple-label-2)] leading-[1.45]">
                 {birthdayConfig.cake.afterBlowMessage}
               </p>
 
-              <div className="flex items-center justify-center gap-2 pt-0.5">
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                 <button
+                  type="button"
                   onClick={handleRelight}
-                  className="py-1.5 px-3.5 rounded-full glass-panel text-slate-300 hover:text-white text-xs font-medium transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="apple-btn-glass min-h-[40px] px-4 text-[13px]"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>{birthdayConfig.cake.relightButtonText}</span>
                 </button>
 
                 <button
+                  type="button"
                   onClick={handleContinue}
-                  className="py-1.5 px-4 rounded-full bg-gradient-to-r from-purple-600 to-cyan-500 text-white font-bold text-xs tracking-wide uppercase shadow-lg glow-blue hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="apple-btn-primary min-h-[40px] px-5 text-[13px]"
                 >
                   <span>Khám phá album ảnh</span>
                   <ArrowRight className="w-3.5 h-3.5" />

@@ -23,30 +23,30 @@ export function GiftScene() {
   };
 
   return (
-    <div className="relative min-h-screen flex flex-col justify-between items-center px-4 pt-16 pb-28 z-10 select-none pointer-events-none">
-      {/* Top Header Card */}
+    <div className="relative min-h-screen flex flex-col justify-between items-center px-4 pt-20 sm:pt-16 pb-28 z-10 select-none pointer-events-none">
+      {/* Top Header */}
       <motion.div
-        initial={{ opacity: 0, y: -20 }}
+        initial={{ opacity: 0, y: -16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8 }}
+        transition={{ duration: 0.7, ease: [0.32, 0.72, 0, 1] }}
         className="text-center max-w-xl mx-auto space-y-2 pointer-events-auto"
       >
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-yellow-500/20 text-yellow-300 border border-yellow-400/30">
-          <Gift className="w-3.5 h-3.5 text-yellow-300" />
-          MÓN QUÀ ĐẶC BIỆT
+        <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[12px] font-medium glass-clear text-white/85">
+          <Gift className="w-3.5 h-3.5 text-[#F5C451]" />
+          Món quà đặc biệt
         </span>
-        <h2 className="text-3xl sm:text-4xl md:text-5xl font-black font-heading tracking-tight bg-gradient-to-r from-yellow-300 via-pink-300 to-purple-400 bg-clip-text text-transparent">
+        <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold font-heading tracking-[-0.03em] bg-gradient-to-b from-white via-white to-[#F5C451] bg-clip-text text-transparent">
           {birthdayConfig.gift.title}
         </h2>
-        <p className="text-slate-300 text-xs sm:text-sm">
+        <p className="text-[var(--apple-label-2)] text-[13px] sm:text-sm">
           {birthdayConfig.gift.subtitle}
         </p>
       </motion.div>
 
       {/* Center 3D Space Hint */}
       <div className="flex-1 w-full flex items-center justify-center my-2 pointer-events-none">
-        <p className="text-[11px] text-slate-400 bg-black/40 px-3.5 py-1 rounded-full backdrop-blur-sm border border-white/5">
-          {giftOpened ? "✨ Chiếc thẻ VIP Friendship Pass đã xuất hiện!" : "🎁 Nhấn trực tiếp vào hộp quà 3D hoặc nút bên dưới"}
+        <p className="text-[12px] text-white/80 glass-clear px-3.5 py-1.5 rounded-full">
+          {giftOpened ? "✨ Thẻ VIP Friendship Pass đã mở" : "Nhấn vào hộp quà 3D hoặc nút bên dưới"}
         </p>
       </div>
 
@@ -56,30 +56,32 @@ export function GiftScene() {
           {!giftOpened ? (
             <motion.div
               key="closed"
-              initial={{ opacity: 0, y: 16 }}
+              initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -16 }}
-              className="glass-panel-glow rounded-2xl px-4 py-3 text-center space-y-2.5"
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+              className="glass-panel rounded-[24px] px-5 py-4 text-center space-y-3"
             >
-              <p className="text-[11px] sm:text-xs text-yellow-200 font-medium">
+              <p className="text-[13px] text-[var(--apple-label-2)]">
                 {birthdayConfig.gift.closedHint}
               </p>
 
               <button
+                type="button"
                 onClick={handleOpenGift}
-                className="mx-auto py-2 px-5 rounded-full bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 text-white font-bold text-xs tracking-wider uppercase shadow-xl glow-gold hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="apple-btn-primary text-[14px] w-full sm:w-auto"
               >
-                <Sparkles className="w-3.5 h-3.5 text-yellow-200 animate-spin" style={{ animationDuration: '4s' }} />
-                <span>Mở Nắp Hộp Quà Bí Mật</span>
+                <Sparkles className="w-4 h-4 text-[#F5C451]" />
+                <span>Mở nắp hộp quà bí mật</span>
               </button>
             </motion.div>
           ) : (
             <motion.div
               key="opened"
-              initial={{ opacity: 0, scale: 0.9 }}
+              initial={{ opacity: 0, scale: 0.94 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              transition={{ duration: 0.4 }}
+              exit={{ opacity: 0, scale: 0.94 }}
+              transition={{ duration: 0.35, ease: [0.32, 0.72, 0, 1] }}
             >
               <FriendshipPassCard onContinue={handleNext} />
             </motion.div>

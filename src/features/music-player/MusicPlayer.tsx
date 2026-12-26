@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Volume2, VolumeX, Play, Pause, Music } from 'lucide-react';
 import { useExperienceStore } from '@/stores/useExperienceStore';
 import { audioManager } from '@/utils/audioManager';
@@ -13,6 +13,7 @@ export function MusicPlayer() {
   const toggleMute = useExperienceStore((state) => state.toggleMute);
 
   const [isExpanded, setIsExpanded] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (musicPlaying) {
@@ -30,45 +31,74 @@ export function MusicPlayer() {
     audioManager.setMuted(musicMuted);
   }, [musicMuted]);
 
+  // Collapse volume slider on outside click or Escape key
+  useEffect(() => {
+    if (!isExpanded) return;
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setIsExpanded(false);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsExpanded(false);
+      }
+    };
+
+    window.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isExpanded]);
+
+  const isEqActive = musicPlaying && !musicMuted;
+
   return (
-    <div className="fixed top-4 right-4 z-40 flex items-center gap-2">
-      <div className={`glass-dock px-3 py-2 rounded-full flex items-center gap-3 transition-all duration-300 ${isExpanded ? 'max-w-xs' : 'max-w-[190px]'}`}>
-        {/* Play / Pause Toggle Button */}
+    <div ref={containerRef} className="fixed top-[calc(env(safe-area-inset-top)+14px)] right-4 z-40 flex items-center gap-2">
+      <div className={`glass-dock px-1.5 py-1.5 pr-2.5 rounded-full min-h-[44px] flex items-center gap-2.5 transition-all duration-300 ${isExpanded ? 'max-w-xs' : 'max-w-[240px]'}`}>
+        {/* Play / Pause Toggle Button (Apple Now Playing crisp white circle) */}
         <button
+          type="button"
           onClick={toggleMusic}
-          className="w-8 h-8 rounded-full bg-gradient-to-r from-purple-600 to-pink-500 hover:from-purple-500 hover:to-pink-400 flex items-center justify-center text-white shadow-lg transition-transform active:scale-95 cursor-pointer"
+          className="w-8 h-8 rounded-full bg-white text-[#070817] hover:bg-white/90 flex items-center justify-center shadow-sm transition-transform active:scale-95 cursor-pointer shrink-0"
           title={musicPlaying ? "Tạm dừng nhạc" : "Phát nhạc nền"}
           aria-label={musicPlaying ? "Tạm dừng nhạc" : "Phát nhạc nền"}
         >
-          {musicPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
+          {musicPlaying ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current ml-0.5" />}
         </button>
 
-        {/* Audio Equalizer Visualizer Bars */}
-        <div className="flex items-end gap-0.5 h-4 w-6">
-          <span className={`w-1 bg-cyan-400 rounded-full transition-all duration-200 ${musicPlaying && !musicMuted ? 'h-4 animate-pulse' : 'h-1.5 opacity-40'}`} />
-          <span className={`w-1 bg-pink-400 rounded-full transition-all duration-200 ${musicPlaying && !musicMuted ? 'h-3 animate-bounce' : 'h-2 opacity-40'}`} />
-          <span className={`w-1 bg-purple-400 rounded-full transition-all duration-200 ${musicPlaying && !musicMuted ? 'h-4.5 animate-pulse' : 'h-1.5 opacity-40'}`} />
-          <span className={`w-1 bg-yellow-400 rounded-full transition-all duration-200 ${musicPlaying && !musicMuted ? 'h-2.5 animate-bounce' : 'h-1 opacity-40'}`} />
+        {/* Smooth CSS Audio Equalizer Visualizer Bars */}
+        <div className="flex items-end gap-[2.5px] h-3.5 w-4 shrink-0" aria-hidden="true">
+          <span className={`w-[3px] h-3.5 bg-white/90 rounded-full transition-opacity ${isEqActive ? 'animate-eq-1' : 'scale-y-[0.28] origin-bottom opacity-35'}`} />
+          <span className={`w-[3px] h-3.5 bg-[#9F7AEA] rounded-full transition-opacity ${isEqActive ? 'animate-eq-2' : 'scale-y-[0.28] origin-bottom opacity-35'}`} />
+          <span className={`w-[3px] h-3.5 bg-white/90 rounded-full transition-opacity ${isEqActive ? 'animate-eq-3' : 'scale-y-[0.28] origin-bottom opacity-35'}`} />
+          <span className={`w-[3px] h-3.5 bg-[#F5C451] rounded-full transition-opacity ${isEqActive ? 'animate-eq-4' : 'scale-y-[0.28] origin-bottom opacity-35'}`} />
         </div>
 
-        {/* Track Title Info */}
-        <div className="hidden sm:flex flex-col overflow-hidden max-w-[140px]">
-          <span className="text-[10px] font-medium text-slate-200 truncate font-heading">
+        {/* Track Title Info (>= 11px Apple legibility floor) */}
+        <div className="hidden sm:flex flex-col overflow-hidden max-w-[136px] leading-tight">
+          <span className="text-[12px] font-medium text-white truncate">
             {birthdayConfig.music.trackName}
           </span>
-          <span className="text-[9px] text-slate-400 truncate">
-            {musicPlaying ? "Đang phát" : "Tạm dừng"}
+          <span className="text-[11px] text-[var(--apple-label-2)] truncate">
+            {musicPlaying ? (musicMuted ? "Đã tắt tiếng" : "Đang phát") : "Tạm dừng"}
           </span>
         </div>
 
         {/* Mute Button */}
         <button
+          type="button"
           onClick={toggleMute}
-          className="text-slate-300 hover:text-white transition-colors p-1"
+          className="w-8 h-8 rounded-full flex items-center justify-center text-white/75 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
           title={musicMuted ? "Bật âm thanh" : "Tắt âm thanh"}
+          aria-label={musicMuted ? "Bật âm thanh" : "Tắt âm thanh"}
         >
           {musicMuted || musicVolume === 0 ? (
-            <VolumeX className="w-4 h-4 text-red-400" />
+            <VolumeX className="w-4 h-4 text-rose-400" />
           ) : (
             <Volume2 className="w-4 h-4" />
           )}
@@ -76,9 +106,14 @@ export function MusicPlayer() {
 
         {/* Expand / Volume Slider Button */}
         <button
+          type="button"
           onClick={() => setIsExpanded(!isExpanded)}
-          className="text-slate-400 hover:text-slate-200 text-xs hidden sm:block"
+          className={`w-8 h-8 rounded-full hidden sm:flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+            isExpanded ? 'bg-white/16 text-white' : 'text-white/65 hover:text-white hover:bg-white/10'
+          }`}
           title="Điều chỉnh âm lượng"
+          aria-label="Điều chỉnh âm lượng"
+          aria-expanded={isExpanded}
         >
           <Music className="w-3.5 h-3.5" />
         </button>
@@ -94,7 +129,7 @@ export function MusicPlayer() {
               if (musicMuted) toggleMute();
               setMusicVolume(parseFloat(e.target.value));
             }}
-            className="w-16 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-purple-500"
+            className="w-16 h-1 bg-white/25 rounded-full appearance-none cursor-pointer accent-white mr-1"
             aria-label="Âm lượng nhạc"
           />
         )}

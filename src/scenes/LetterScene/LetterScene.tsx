@@ -74,11 +74,24 @@ export function LetterScene() {
   const [isUnsealing, setIsUnsealing] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [showHiddenQuote, setShowHiddenQuote] = useState(false);
   const [activeTab, setActiveTab] = useState<'birthday-letter' | 'time-capsule'>('birthday-letter');
   const [nowTick, setNowTick] = useState(() => new Date());
   const [openedCapsule, setOpenedCapsule] = useState<TimeCapsuleLetter | null>(null);
   const [lockedNoticeId, setLockedNoticeId] = useState<string | null>(null);
+
+  // Close Time Capsule reader modal on Escape key
+  useEffect(() => {
+    if (!openedCapsule) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenedCapsule(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [openedCapsule]);
 
   useEffect(() => {
     if (activeTab !== 'time-capsule') return;
@@ -177,6 +190,7 @@ export function LetterScene() {
     if (!letterPaperRef.current) return;
     try {
       setIsExporting(true);
+      setExportError(null);
       setIsHovered(false);
       audioManager.playButtonSfx();
 
@@ -204,7 +218,8 @@ export function LetterScene() {
       setTimeout(() => setDownloadSuccess(false), 3000);
     } catch (err) {
       console.error('Failed to export letter image:', err);
-      alert('Không thể lưu ảnh tự động. Bạn có thể chụp màn hình bức thư này nhé!');
+      setExportError('Không thể lưu ảnh tự động. Bạn có thể chụp màn hình bức thư này nhé!');
+      window.setTimeout(() => setExportError(null), 4000);
     } finally {
       setIsExporting(false);
     }
@@ -219,50 +234,52 @@ export function LetterScene() {
     <div className="relative min-h-screen flex flex-col justify-between items-center px-3 pt-14 sm:pt-8 pb-24 z-10 select-none overflow-hidden">
       {/* Header */}
       <motion.div
-        initial={{ opacity: 0, y: -20 }}
+        initial={{ opacity: 0, y: -16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8 }}
-        className="text-center max-w-xl mx-auto space-y-1 mb-2 z-20 shrink-0"
+        transition={{ duration: 0.7, ease: [0.32, 0.72, 0, 1] }}
+        className="text-center max-w-xl mx-auto space-y-1.5 mb-2 z-20 shrink-0"
       >
-        <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-semibold bg-purple-500/20 text-purple-300 border border-purple-400/30">
-          <Feather className="w-3.5 h-3.5 text-pink-300" />
-          TÂM THƯ TỪ TRÁI ĐẤT
+        <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[12px] font-medium glass-clear text-white/85">
+          <Feather className="w-3.5 h-3.5 text-rose-300" />
+          Tâm thư từ Trái Đất
         </span>
-        <h2 className="text-xl sm:text-2xl md:text-3xl font-black font-heading tracking-tight bg-gradient-to-r from-pink-300 via-purple-300 to-yellow-300 bg-clip-text text-transparent">
+        <h2 className="text-xl sm:text-2xl md:text-3xl font-bold font-heading tracking-[-0.03em] bg-gradient-to-b from-white via-white to-purple-200 bg-clip-text text-transparent">
           {birthdayConfig.letter.title}
         </h2>
 
-        {/* Tab switcher: Birthday Letter vs Time Capsule */}
+        {/* Apple Segmented Control: Birthday Letter vs Time Capsule */}
         <div className="pt-1 flex justify-center">
-          <div className="inline-flex items-center p-1 rounded-full glass-panel border-purple-500/30 text-xs">
+          <div className="apple-segmented text-[12px]" role="group" aria-label="Chọn loại thư">
             <button
               type="button"
+              aria-pressed={activeTab === 'birthday-letter'}
               onClick={() => {
                 audioManager.playButtonSfx();
                 setActiveTab('birthday-letter');
               }}
-              className={`px-3.5 py-1 rounded-full font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`min-h-[34px] px-4 rounded-full font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeTab === 'birthday-letter'
-                  ? 'bg-gradient-to-r from-pink-500 to-purple-600 text-white shadow'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'bg-white/[0.18] text-white shadow-[0_1px_2px_rgba(0,0,0,0.2)]'
+                  : 'text-white/65 hover:text-white'
               }`}
             >
-              <Feather className="w-3 h-3" />
+              <Feather className="w-3.5 h-3.5" />
               <span>Thư 02/12</span>
             </button>
             <button
               type="button"
+              aria-pressed={activeTab === 'time-capsule'}
               onClick={() => {
                 audioManager.playButtonSfx();
                 setActiveTab('time-capsule');
               }}
-              className={`px-3.5 py-1 rounded-full font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`min-h-[34px] px-4 rounded-full font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeTab === 'time-capsule'
-                  ? 'bg-gradient-to-r from-cyan-500 to-purple-600 text-white shadow'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'bg-white/[0.18] text-white shadow-[0_1px_2px_rgba(0,0,0,0.2)]'
+                  : 'text-white/65 hover:text-white'
               }`}
             >
-              <Clock className="w-3 h-3" />
+              <Clock className="w-3.5 h-3.5" />
               <span>Hộp Thời Gian ({TIME_CAPSULE_LETTERS.length})</span>
             </button>
           </div>
@@ -530,43 +547,60 @@ export function LetterScene() {
               transition={{ duration: 0.5 }}
               className="flex flex-col items-center w-full"
             >
-              {/* Top Utility Toolbar - Compact Centered Bar */}
-              <div className="flex items-center justify-center gap-2.5 z-30 mb-3">
+              {/* Top Utility Toolbar - Liquid Glass Pills */}
+              <div className="flex items-center justify-center gap-2 z-30 mb-3">
                 <button
+                  type="button"
                   onClick={handleFoldBack}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/85 hover:bg-slate-800 text-slate-300 hover:text-white border border-white/15 text-xs font-medium transition-all cursor-pointer backdrop-blur-md active:scale-95 shadow-md"
+                  className="glass-dock min-h-[36px] inline-flex items-center gap-1.5 px-3.5 rounded-full text-white/85 hover:text-white text-[12px] font-medium transition-all cursor-pointer active:scale-95"
                 >
-                  <RotateCcw className="w-3.5 h-3.5 text-purple-400" />
+                  <RotateCcw className="w-3.5 h-3.5 text-white/75" />
                   <span>Gấp lại</span>
                 </button>
 
                 <button
+                  type="button"
                   onClick={handleDownloadLetter}
                   disabled={isExporting}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer backdrop-blur-md active:scale-95 shadow-md ${
-                    downloadSuccess 
-                      ? 'bg-emerald-600 text-white border border-emerald-400' 
-                      : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 hover:border-amber-300/60'
+                  className={`min-h-[36px] inline-flex items-center gap-1.5 px-4 rounded-full text-[12px] font-medium transition-all cursor-pointer active:scale-95 border ${
+                    downloadSuccess
+                      ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/50'
+                      : 'glass-dock text-white hover:bg-white/[0.14]'
                   }`}
                 >
                   {isExporting ? (
                     <>
-                      <Sparkles className="w-3.5 h-3.5 animate-spin text-amber-300" />
+                      <Sparkles className="w-3.5 h-3.5 animate-spin text-[#F5C451]" />
                       <span>Đang lưu...</span>
                     </>
                   ) : downloadSuccess ? (
                     <>
-                      <Check className="w-3.5 h-3.5" />
+                      <Check className="w-3.5 h-3.5 text-emerald-300" />
                       <span>Đã lưu ảnh!</span>
                     </>
                   ) : (
                     <>
-                      <Download className="w-3.5 h-3.5 text-amber-300" />
+                      <Download className="w-3.5 h-3.5 text-[#F5C451]" />
                       <span>Lưu thư</span>
                     </>
                   )}
                 </button>
               </div>
+
+              {/* Inline export error toast */}
+              <AnimatePresence>
+                {exportError && (
+                  <motion.p
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    className="mb-2 px-3.5 py-1.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-100 text-[11px] font-medium shadow-md"
+                    role="alert"
+                  >
+                    {exportError}
+                  </motion.p>
+                )}
+              </AnimatePresence>
 
               {/* Responsive Scaling Wrapper: Zero scroll, 100% visible on screen */}
               <div 
@@ -711,16 +745,21 @@ export function LetterScene() {
             onClick={() => setOpenedCapsule(null)}
           >
             <motion.div
-              initial={{ scale: 0.92, y: 16 }}
+              initial={{ scale: 0.94, y: 16 }}
               animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.92, y: 16 }}
+              exit={{ scale: 0.94, y: 12 }}
+              transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-lg glass-panel-glow rounded-3xl p-6 sm:p-8 border border-yellow-400/40 text-left space-y-4 shadow-2xl"
+              className="relative w-full max-w-lg glass-panel-glow rounded-[26px] p-6 sm:p-7 text-left space-y-4"
+              role="dialog"
+              aria-modal="true"
+              aria-label={openedCapsule.title}
             >
+              <div className="apple-sheet-grabber" aria-hidden="true" />
               <button
                 type="button"
                 onClick={() => setOpenedCapsule(null)}
-                className="absolute top-4 right-4 p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white cursor-pointer"
+                className="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 text-white/75 hover:text-white cursor-pointer transition-colors"
                 aria-label="Đóng thư"
               >
                 <X className="w-4 h-4" />
@@ -750,10 +789,11 @@ export function LetterScene() {
       </AnimatePresence>
 
       {/* Bottom Action: Proceed to Grand Finale */}
-      <div className="pt-1.5 z-20 shrink-0">
+      <div className="pt-2 z-20 shrink-0">
         <button
+          type="button"
           onClick={handleNext}
-          className="px-4 py-1.5 rounded-full bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 text-white font-semibold text-xs tracking-wide uppercase shadow-lg glow-purple hover:scale-105 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer"
+          className="apple-btn-primary min-h-[40px] px-5 text-[13px]"
         >
           <span>Màn pháo hoa chúc mừng</span>
           <ArrowRight className="w-3.5 h-3.5" />

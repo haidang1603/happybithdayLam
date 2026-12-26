@@ -1,17 +1,27 @@
-import { Suspense } from 'react';
+import { Suspense, lazy } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { useExperienceStore } from '@/stores/useExperienceStore';
 import { GalaxyBackground } from './GalaxyBackground';
-import { BirthdayCake3D } from './BirthdayCake3D';
-import { GiftBox3D } from './GiftBox3D';
-import { FlowerBouquet3D } from './FlowerBouquet3D';
-import { Fireworks3D } from './Fireworks3D';
 import { WebGLFallback } from '@/components/effects/WebGLFallback';
+
+const BirthdayCake3D = lazy(() =>
+  import('./BirthdayCake3D').then((m) => ({ default: m.BirthdayCake3D }))
+);
+const GiftBox3D = lazy(() =>
+  import('./GiftBox3D').then((m) => ({ default: m.GiftBox3D }))
+);
+const FlowerBouquet3D = lazy(() =>
+  import('./FlowerBouquet3D').then((m) => ({ default: m.FlowerBouquet3D }))
+);
+const Fireworks3D = lazy(() =>
+  import('./Fireworks3D').then((m) => ({ default: m.Fireworks3D }))
+);
 
 export function CanvasContainer() {
   const currentScene = useExperienceStore((state) => state.currentScene);
   const webGLSupported = useExperienceStore((state) => state.webGLSupported);
+  const isLowPerformance = useExperienceStore((state) => state.isLowPerformance);
 
   if (!webGLSupported) {
     return <WebGLFallback />;
@@ -21,9 +31,9 @@ export function CanvasContainer() {
     <div className="fixed inset-0 z-0 pointer-events-auto">
       <Canvas
         camera={{ position: [0, 1, 16], fov: 50 }}
-        dpr={[1, 1.5]}
+        dpr={isLowPerformance ? [1, 1] : [1, 1.5]}
         gl={{
-          antialias: true,
+          antialias: !isLowPerformance,
           powerPreference: 'high-performance',
           alpha: true,
         }}

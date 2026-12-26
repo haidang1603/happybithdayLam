@@ -52,51 +52,52 @@ export function GalaxyPortalScene() {
       )}
 
       <motion.div
-        initial={{ opacity: 0, y: 30 }}
+        initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 1.2, ease: 'easeOut' }}
-        className="max-w-2xl mx-auto space-y-6"
+        transition={{ duration: 0.9, ease: [0.32, 0.72, 0, 1] }}
+        className="max-w-2xl mx-auto space-y-5"
       >
-        {/* Glowing Badge */}
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-panel border-purple-500/40 text-purple-300 text-xs sm:text-sm font-medium tracking-wide">
-          <Stars className="w-4 h-4 text-yellow-400 animate-spin" style={{ animationDuration: '6s' }} />
+        {/* Subtle Liquid Glass Badge */}
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-clear text-white/85 text-xs sm:text-[13px] font-medium">
+          <Stars className="w-3.5 h-3.5 text-[#F5C451] animate-spin" style={{ animationDuration: '8s' }} />
           <span>{birthdayConfig.hero.badge}</span>
         </div>
 
         {/* Cinematic Pre-title */}
-        <p className="text-sm sm:text-base md:text-lg text-slate-300 font-light italic tracking-wider">
+        <p className="text-sm sm:text-[15px] text-[var(--apple-label-2)] font-normal italic">
           “{birthdayConfig.hero.preTitle}”
         </p>
 
-        {/* Hero Title */}
-        <h1 className="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight font-heading leading-tight bg-gradient-to-r from-white via-purple-200 to-cyan-300 bg-clip-text text-transparent drop-shadow-md">
+        {/* Hero Title (Apple Display hierarchy) */}
+        <h1 className="text-3xl sm:text-5xl md:text-[54px] font-bold tracking-[-0.03em] font-heading leading-[1.08] bg-gradient-to-b from-white via-white to-purple-200/90 bg-clip-text text-transparent">
           {birthdayConfig.hero.title}
         </h1>
 
         {/* Subtitle */}
-        <p className="text-slate-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+        <p className="text-[var(--apple-label-2)] text-sm sm:text-[16px] max-w-xl mx-auto leading-[1.5]">
           {birthdayConfig.hero.subtitle}
         </p>
 
         {/* Recipient highlight tag */}
-        <div className="pt-2 flex flex-col items-center gap-3">
-          <span className="inline-block px-5 py-2 rounded-2xl glass-panel-glow text-yellow-300 font-semibold text-base sm:text-lg tracking-wider border-yellow-400/30 text-glow-gold">
+        <div className="pt-1 flex flex-col items-center gap-3.5">
+          <span className="inline-flex items-center gap-2 px-5 py-2 rounded-full glass-clear text-[#F5C451] font-semibold text-sm sm:text-base tracking-[-0.01em]">
             ✦ Dành tặng: {birthdayConfig.recipientName} ✦
           </span>
 
-          {/* Mode Toggle: Today vs Replay Birthday */}
+          {/* Apple Segmented Control: Today vs Replay Birthday */}
           {!timeStats.isBirthdayToday && (
-            <div className="inline-flex items-center p-1 rounded-full glass-panel border-purple-500/30 text-xs">
+            <div className="apple-segmented text-[13px]" role="group" aria-label="Chế độ hiển thị ngày">
               <button
                 type="button"
+                aria-pressed={timeMachineMode === 'today'}
                 onClick={() => {
                   audioManager.playButtonSfx();
                   setTimeMachineMode('today');
                 }}
-                className={`px-3.5 py-1.5 rounded-full font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`min-h-[36px] px-4 rounded-full font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
                   timeMachineMode === 'today'
-                    ? 'bg-gradient-to-r from-purple-600 to-cyan-500 text-white shadow-md'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'bg-white/[0.18] text-white shadow-[0_1px_2px_rgba(0,0,0,0.2)]'
+                    : 'text-white/65 hover:text-white'
                 }`}
               >
                 <Clock className="w-3.5 h-3.5" />
@@ -104,14 +105,15 @@ export function GalaxyPortalScene() {
               </button>
               <button
                 type="button"
+                aria-pressed={timeMachineMode === 'birthday'}
                 onClick={() => {
                   audioManager.playButtonSfx();
                   setTimeMachineMode('birthday');
                 }}
-                className={`px-3.5 py-1.5 rounded-full font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`min-h-[36px] px-4 rounded-full font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
                   timeMachineMode === 'birthday'
-                    ? 'bg-gradient-to-r from-pink-500 to-yellow-500 text-white shadow-md'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'bg-white/[0.18] text-white shadow-[0_1px_2px_rgba(0,0,0,0.2)]'
+                    : 'text-white/65 hover:text-white'
                 }`}
               >
                 <CalendarHeart className="w-3.5 h-3.5" />
@@ -121,63 +123,61 @@ export function GalaxyPortalScene() {
           )}
         </div>
 
-        {/* Post-Birthday Time Machine Card */}
+        {/* Post-Birthday Time Machine Card (Apple Dark Standard Material, concentric radii) */}
         {showPostBirthdayView && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45 }}
-            className="max-w-xl mx-auto glass-panel rounded-2xl p-4 sm:p-5 border border-cyan-400/25 text-left space-y-3"
+            transition={{ duration: 0.4, ease: [0.32, 0.72, 0, 1] }}
+            className="max-w-xl mx-auto glass-panel rounded-[24px] p-4 sm:p-5 text-left space-y-3.5"
           >
-            <div className="flex items-start justify-between gap-3">
-              <div className="space-y-1">
-                <p className="text-xs font-semibold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
-                  Cỗ Máy Thời Gian Vũ Trụ
+            <div className="space-y-1">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-sky-300 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[#F5C451]" />
+                Cỗ Máy Thời Gian Vũ Trụ
+              </p>
+              <h2 className="text-[15px] sm:text-base font-semibold text-white tracking-[-0.01em]">
+                {timeStats.greetingTitle}
+              </h2>
+              <p className="text-[13px] text-[var(--apple-label-2)] leading-[1.45]">
+                {timeStats.greetingMessage}
+              </p>
+              {timeStats.seasonalNote && (
+                <p className="text-[12px] text-[#F5C451]/95 pt-0.5">
+                  {timeStats.seasonalNote}
                 </p>
-                <h2 className="text-sm sm:text-base font-bold text-white">
-                  {timeStats.greetingTitle}
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  {timeStats.greetingMessage}
-                </p>
-                {timeStats.seasonalNote && (
-                  <p className="text-xs text-yellow-200/90 pt-0.5">
-                    {timeStats.seasonalNote}
-                  </p>
-                )}
-              </div>
+              )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 pt-1">
-              <div className="rounded-xl bg-white/5 border border-white/10 px-3 py-2">
-                <div className="text-[11px] text-slate-400">Từ sinh nhật tuổi {timeStats.currentAge}</div>
-                <div className="text-sm sm:text-base font-bold text-yellow-300">
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="rounded-[16px] bg-white/[0.04] border border-white/[0.12] px-3.5 py-2.5">
+                <div className="text-[12px] text-[var(--apple-label-2)]">Từ sinh nhật tuổi {timeStats.currentAge}</div>
+                <div className="text-base sm:text-lg font-bold text-[#F5C451] tabular-nums mt-0.5">
                   +{timeStats.daysSinceLastBirthday} ngày
                 </div>
-                <div className="text-[10px] text-slate-400">{timeStats.lastBirthdayFormatted}</div>
+                <div className="text-[11px] text-white/55 tabular-nums">{timeStats.lastBirthdayFormatted}</div>
               </div>
-              <div className="rounded-xl bg-white/5 border border-white/10 px-3 py-2">
-                <div className="text-[11px] text-slate-400 flex items-center gap-1">
-                  <Rocket className="w-3 h-3 text-cyan-300" />
+              <div className="rounded-[16px] bg-white/[0.04] border border-white/[0.12] px-3.5 py-2.5">
+                <div className="text-[12px] text-[var(--apple-label-2)] flex items-center gap-1">
+                  <Rocket className="w-3.5 h-3.5 text-sky-300" />
                   Tới tuổi {timeStats.nextAge}
                 </div>
-                <div className="text-sm sm:text-base font-bold text-cyan-300">
+                <div className="text-base sm:text-lg font-bold text-sky-300 tabular-nums mt-0.5">
                   Còn {timeStats.daysUntilNextBirthday} ngày
                 </div>
-                <div className="text-[10px] text-slate-400">{timeStats.nextBirthdayFormatted}</div>
+                <div className="text-[11px] text-white/55 tabular-nums">{timeStats.nextBirthdayFormatted}</div>
               </div>
             </div>
 
             {/* Age year progress bar */}
-            <div className="space-y-1">
-              <div className="flex justify-between text-[10px] text-slate-400">
+            <div className="space-y-1.5">
+              <div className="flex justify-between text-[11px] text-[var(--apple-label-2)] tabular-nums">
                 <span>Hành trình tuổi {timeStats.currentAge}</span>
-                <span>{timeStats.yearProgressPercent}% ({timeStats.daysAlive.toLocaleString('vi-VN')} ngày trên Trái Đất)</span>
+                <span>{timeStats.yearProgressPercent}% · {timeStats.daysAlive.toLocaleString('vi-VN')} ngày</span>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-slate-800/80 overflow-hidden">
+              <div className="h-1.5 w-full rounded-full bg-white/[0.1] overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-purple-500 via-pink-500 to-cyan-400 transition-all duration-700"
+                  className="h-full rounded-full bg-gradient-to-r from-[#7c5cff] via-pink-400 to-sky-300 transition-all duration-700"
                   style={{ width: `${Math.max(4, timeStats.yearProgressPercent)}%` }}
                 />
               </div>
@@ -185,27 +185,27 @@ export function GalaxyPortalScene() {
 
             {/* Nearest Upcoming Shared Event */}
             {nearestEvent && (
-              <div className="pt-1 border-t border-white/10 space-y-2">
+              <div className="pt-2 border-t border-white/[0.08] space-y-2">
                 <button
                   type="button"
                   onClick={() => {
                     audioManager.playButtonSfx();
                     setShowMoreEvents((prev) => !prev);
                   }}
-                  className="w-full flex items-center justify-between gap-2 text-left rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 px-3 py-2 transition-colors cursor-pointer"
+                  className="w-full min-h-[40px] flex items-center justify-between gap-2 text-left rounded-[14px] bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.12] px-3.5 py-2 transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <CalendarDays className="w-3.5 h-3.5 text-pink-300 shrink-0" />
-                    <span className="text-[11px] sm:text-xs text-slate-200 truncate">
+                    <CalendarDays className="w-4 h-4 text-rose-300 shrink-0" />
+                    <span className="text-[12px] text-white/85 truncate">
                       Sắp tới: <strong className="text-white">{nearestEvent.emoji} {nearestEvent.title}</strong>
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="text-[11px] font-semibold text-yellow-300">
+                    <span className="text-[12px] font-semibold text-[#F5C451] tabular-nums">
                       {nearestEvent.isToday ? 'Hôm nay!' : `Còn ${nearestEvent.daysRemaining} ngày`}
                     </span>
                     <ChevronDown
-                      className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
+                      className={`w-4 h-4 text-white/55 transition-transform ${
                         showMoreEvents ? 'rotate-180' : ''
                       }`}
                     />
@@ -213,20 +213,20 @@ export function GalaxyPortalScene() {
                 </button>
 
                 {showMoreEvents && (
-                  <div className="space-y-1.5 pl-1">
+                  <div className="space-y-1.5">
                     {upcomingEvents.map((ev) => (
                       <div
                         key={ev.id}
-                        className="flex items-center justify-between text-[11px] px-2.5 py-1.5 rounded-lg bg-slate-900/60 border border-white/5"
+                        className="flex items-center justify-between text-[12px] px-3 py-2 rounded-[12px] bg-white/[0.04] border border-white/[0.12]"
                       >
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
                           <span>{ev.emoji}</span>
-                          <div>
-                            <span className="text-slate-200 font-medium">{ev.title}</span>
-                            <span className="text-slate-500 ml-1.5">({ev.dateFormatted})</span>
+                          <div className="truncate">
+                            <span className="text-white/90 font-medium">{ev.title}</span>
+                            <span className="text-white/50 ml-1.5 tabular-nums">({ev.dateFormatted})</span>
                           </div>
                         </div>
-                        <span className="text-cyan-300 font-semibold">
+                        <span className="text-sky-300 font-semibold tabular-nums shrink-0 ml-2">
                           {ev.isToday ? 'Hôm nay!' : `${ev.daysRemaining} ngày`}
                         </span>
                       </div>
@@ -238,23 +238,20 @@ export function GalaxyPortalScene() {
           </motion.div>
         )}
 
-        {/* Enter Universe Button */}
-        <div className="pt-8 flex flex-col items-center justify-center gap-3">
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
+        {/* Primary Apple CTA Button */}
+        <div className="pt-5 flex flex-col items-center justify-center gap-3">
+          <button
+            type="button"
             onClick={handleEnter}
             disabled={isWarping}
-            className="group relative px-8 py-4 rounded-full bg-gradient-to-r from-purple-600 via-pink-600 to-cyan-500 text-white font-bold text-sm sm:text-base tracking-widest uppercase shadow-xl glow-purple hover:glow-pink transition-all duration-300 flex items-center gap-3 cursor-pointer overflow-hidden"
+            className="apple-btn-primary min-h-[48px] px-7 text-[15px] tracking-[-0.01em] group"
           >
-            {/* Shimmer sweep effect */}
-            <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
-            <Sparkles className="w-5 h-5 text-yellow-300 animate-pulse" />
+            <Sparkles className="w-4 h-4 text-[#F5C451]" />
             <span>{birthdayConfig.hero.ctaText}</span>
-            <ArrowRight className="w-5 h-5 group-hover:translate-x-1.5 transition-transform" />
-          </motion.button>
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+          </button>
 
-          <p className="text-[11px] text-slate-400 tracking-wider">
+          <p className="text-[12px] text-[var(--apple-label-2)]">
             {birthdayConfig.music.autoPlayPrompt}
           </p>
         </div>

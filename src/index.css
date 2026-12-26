@@ -2,22 +2,53 @@
 
 @layer base {
   :root {
+    color-scheme: dark;
+
+    /* Cosmic + Apple Semantic Tokens */
     --color-space: #070817;
-    --color-space-card: rgba(15, 23, 42, 0.7);
+    --color-space-card: rgba(18, 20, 34, 0.84);
     --color-purple: #6D4AFF;
     --color-pink: #E879F9;
     --color-blue: #38BDF8;
-    --color-gold: #FACC15;
-    --color-star: #F8FAFC;
-    
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    color: var(--color-star);
+    --color-gold: #F5C451;
+    --color-star: #F5F5F7;
+
+    --apple-label: #f5f5f7;
+    --apple-label-2: rgba(235, 235, 245, 0.72);
+    --apple-label-3: rgba(235, 235, 245, 0.34);
+    --apple-separator: rgba(255, 255, 255, 0.14);
+    --apple-fill: rgba(120, 120, 128, 0.36);
+    --apple-fill-2: rgba(120, 120, 128, 0.22);
+    --apple-bg-elevated: #1c1c1e;
+    --apple-accent: #7c5cff;
+    --apple-accent-fill: #6D4AFF;
+    --apple-gold: #F5C451;
+    --apple-green: #30d158;
+    --apple-switch-off: #39393d;
+    --apple-segment-track: rgba(118, 118, 128, 0.24);
+    --apple-segment-selected: rgba(255, 255, 255, 0.18);
+
+    /* Apple Liquid Glass Material Tokens (two-layer model) */
+    --glass-bg: rgba(22, 24, 38, 0.62);
+    --glass-clear-bg: rgba(18, 20, 34, 0.42);
+    --glass-border: rgba(255, 255, 255, 0.16);
+    --glass-highlight: rgba(255, 255, 255, 0.16);
+
+    /* Apple Motion Curve */
+    --ease-apple: cubic-bezier(0.32, 0.72, 0, 1);
+
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    color: var(--apple-label);
     background-color: var(--color-space);
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
     background-color: #070817;
-    color: #F8FAFC;
+    color: var(--apple-label);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
     min-height: 100vh;
     margin: 0;
@@ -27,69 +58,195 @@
 
 /* Custom Typography Classes */
 .font-heading {
-  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Space Grotesk", system-ui, sans-serif;
+  letter-spacing: -0.025em;
 }
 
 .font-body {
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
 }
 
 .font-handwriting {
   font-family: 'Caveat', cursive, sans-serif;
 }
 
-/* Glassmorphism Styles */
+/* Two-Layer Apple Material Architecture:
+ * - Content Layer (.glass-panel, .glass-panel-glow): Dark Standard Material
+ * - Functional Layer (.glass-dock, .glass-clear): Liquid Glass Regular / Clear
+ */
 .glass-panel {
-  background: rgba(13, 16, 38, 0.65);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.45);
+  background: rgba(14, 16, 30, 0.34);
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  border: 0.5px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 16px 40px -12px rgba(0, 0, 0, 0.42);
 }
 
 .glass-panel-glow {
-  background: rgba(13, 16, 38, 0.75);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(109, 74, 255, 0.3);
-  box-shadow: 0 0 30px -5px rgba(109, 74, 255, 0.25), 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+  background: rgba(14, 16, 30, 0.44);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  border: 0.5px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 20px 52px -12px rgba(0, 0, 0, 0.5);
 }
 
 .glass-dock {
-  background: rgba(7, 8, 23, 0.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), 0 0 20px rgba(109, 74, 255, 0.2);
+  background: var(--glass-bg);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 0.5px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 12px 36px -6px rgba(0, 0, 0, 0.5);
 }
 
-/* Cosmic Glows */
+.glass-clear {
+  background: var(--glass-clear-bg);
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  border: 0.5px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* Apple HIG Reusable Controls */
+.apple-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #7c5cff 0%, #6340f5 100%);
+  color: #ffffff;
+  font-weight: 600;
+  border: 0.5px solid rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 24px -6px rgba(109, 74, 255, 0.5);
+  transition: transform 0.16s var(--ease-apple), filter 0.16s ease, box-shadow 0.16s ease;
+  cursor: pointer;
+}
+
+.apple-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 10px 28px -6px rgba(109, 74, 255, 0.62);
+}
+
+.apple-btn-primary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.apple-btn-glass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  color: var(--apple-label);
+  font-weight: 500;
+  border: 0.5px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: transform 0.16s var(--ease-apple), background 0.16s ease;
+  cursor: pointer;
+}
+
+.apple-btn-glass:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.apple-btn-glass:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.apple-segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  background: var(--apple-segment-track);
+  border: 0.5px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* Authentic iOS-style Switch (51x31 visual with 44px vertical hit region) */
+.apple-switch {
+  position: relative;
+  width: 51px;
+  height: 31px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--apple-switch-off);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.25s ease-out;
+}
+
+.apple-switch::before {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
+}
+
+.apple-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18), 0 1px 1px rgba(0, 0, 0, 0.16);
+  transition: transform 0.25s var(--ease-apple);
+}
+
+.apple-switch[aria-checked="true"] {
+  background: var(--apple-green);
+}
+
+.apple-switch[aria-checked="true"]::after {
+  transform: translateX(20px);
+}
+
+.apple-sheet-grabber {
+  width: 36px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(235, 235, 245, 0.24);
+  margin: 0 auto 12px;
+}
+
+/* Subtle Cosmic Accents */
 .glow-purple {
-  box-shadow: 0 0 25px rgba(109, 74, 255, 0.45);
+  box-shadow: 0 8px 28px -6px rgba(109, 74, 255, 0.4);
 }
 
 .glow-gold {
-  box-shadow: 0 0 25px rgba(250, 204, 21, 0.45);
+  box-shadow: 0 8px 28px -6px rgba(245, 196, 81, 0.35);
 }
 
 .glow-blue {
-  box-shadow: 0 0 25px rgba(56, 189, 248, 0.45);
+  box-shadow: 0 8px 28px -6px rgba(56, 189, 248, 0.35);
 }
 
 .glow-pink {
-  box-shadow: 0 0 25px rgba(232, 121, 249, 0.45);
+  box-shadow: 0 8px 28px -6px rgba(232, 121, 249, 0.35);
 }
 
 .text-glow-gold {
-  text-shadow: 0 0 18px rgba(250, 204, 21, 0.7);
+  text-shadow: 0 0 20px rgba(245, 196, 81, 0.45);
 }
 
 .text-glow-purple {
-  text-shadow: 0 0 18px rgba(109, 74, 255, 0.7);
+  text-shadow: 0 0 20px rgba(109, 74, 255, 0.45);
 }
 
 .text-glow-blue {
-  text-shadow: 0 0 18px rgba(56, 189, 248, 0.7);
+  text-shadow: 0 0 20px rgba(56, 189, 248, 0.45);
 }
 
 /* Custom Scrollbar */
@@ -109,6 +266,85 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(109, 74, 255, 0.7);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Accessible keyboard focus rings */
+:is(button, a, input, [tabindex]):focus-visible {
+  outline: 2px solid rgba(192, 132, 252, 0.85);
+  outline-offset: 2px;
+}
+
+/* Music equalizer bars */
+@keyframes eq-bar {
+  0%, 100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-eq-1 {
+  transform-origin: bottom;
+  animation: eq-bar 0.65s ease-in-out infinite;
+}
+
+.animate-eq-2 {
+  transform-origin: bottom;
+  animation: eq-bar 0.85s ease-in-out 0.15s infinite;
+}
+
+.animate-eq-3 {
+  transform-origin: bottom;
+  animation: eq-bar 0.72s ease-in-out 0.3s infinite;
+}
+
+.animate-eq-4 {
+  transform-origin: bottom;
+  animation: eq-bar 0.9s ease-in-out 0.1s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-travel-left,
+  .animate-travel-right,
+  .animate-travel-left-slow,
+  .animate-travel-right-slow,
+  .animate-float-a,
+  .animate-float-b,
+  .animate-cosmic-float,
+  .animate-pulse-subtle {
+    animation-play-state: paused !important;
+  }
+}
+
+/* Apple Accessibility: Reduced Transparency & Increased Contrast */
+@media (prefers-reduced-transparency: reduce) {
+  .glass-dock,
+  .glass-clear,
+  .glass-panel,
+  .glass-panel-glow,
+  .apple-btn-glass {
+    background: var(--apple-bg-elevated) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --apple-label-2: rgba(255, 255, 255, 0.88);
+    --apple-separator: rgba(255, 255, 255, 0.32);
+    --glass-border: rgba(255, 255, 255, 0.34);
+  }
 }
 
 /* Pulsing and Floating Keyframes */

@@ -14,6 +14,7 @@ export function FinaleScene() {
   const timeMachineMode = useExperienceStore((state) => state.timeMachineMode);
   const [selectedAvatar, setSelectedAvatar] = useState(DEFAULT_FINALE_AVATAR);
   const [isAvatarPickerOpen, setIsAvatarPickerOpen] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
 
   const timeStats = useMemo(
     () =>
@@ -29,42 +30,78 @@ export function FinaleScene() {
     triggerStarShower();
   }, []);
 
+  // Close Avatar Picker modal on Escape key
+  useEffect(() => {
+    if (!isAvatarPickerOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsAvatarPickerOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isAvatarPickerOpen]);
+
   const handleRestart = () => {
     audioManager.playPortalSfx();
     resetExperience();
   };
 
-  const handleCopyLink = () => {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(window.location.href);
-      alert('Đã sao chép liên kết vũ trụ sinh nhật!');
+  const handleCopyLink = async () => {
+    audioManager.playButtonSfx();
+    const url = window.location.href;
+    let copied = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+    if (!copied) {
+      const textarea = document.createElement('textarea');
+      textarea.value = url;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        copied = document.execCommand('copy');
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+    if (copied) {
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 2500);
     }
   };
 
   return (
-    <div className="relative min-h-screen flex flex-col justify-between items-center px-4 pt-16 pb-28 z-10 select-none text-center">
+    <div className="relative min-h-screen flex flex-col justify-between items-center px-4 pt-20 sm:pt-16 pb-28 z-10 select-none text-center">
       {/* Top Tag */}
       <motion.div
-        initial={{ opacity: 0, y: -20 }}
+        initial={{ opacity: 0, y: -16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8 }}
-        className="max-w-xl mx-auto space-y-2"
+        transition={{ duration: 0.7, ease: [0.32, 0.72, 0, 1] }}
+        className="max-w-xl mx-auto"
       >
-        <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-yellow-500/20 via-purple-500/20 to-pink-500/20 text-yellow-300 border border-yellow-400/40 glow-gold">
-          <Stars className="w-4 h-4 text-yellow-400 animate-spin" style={{ animationDuration: '5s' }} />
-          KHÉP LẠI HÀNH TRÌNH VŨ TRỤ
+        <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[12px] font-medium glass-clear text-white/90">
+          <Stars className="w-3.5 h-3.5 text-[#F5C451] animate-spin" style={{ animationDuration: '8s' }} />
+          Khép lại hành trình vũ trụ
         </span>
       </motion.div>
 
-      {/* Center Grand Card */}
+      {/* Center Grand Card (Compact Translucent Apple Glass) */}
       <motion.div
-        initial={{ opacity: 0, scale: 0.85 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 1.0, ease: 'easeOut' }}
-        className="max-w-2xl mx-auto my-auto glass-panel-glow p-6 sm:p-10 rounded-3xl border-yellow-400/40 shadow-2xl space-y-5"
+        initial={{ opacity: 0, scale: 0.94, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.8, ease: [0.32, 0.72, 0, 1] }}
+        className="max-w-lg w-full mx-auto my-auto glass-panel p-5 sm:p-7 rounded-[24px] space-y-3.5"
       >
         {/* Featured Portrait with orbiting sparkling stardust & optional album avatar picker */}
-        <div className="relative w-28 h-28 sm:w-36 sm:h-36 mx-auto">
+        <div className="relative w-24 h-24 sm:w-28 sm:h-28 mx-auto">
           <button
             type="button"
             onClick={() => {
@@ -79,7 +116,7 @@ export function FinaleScene() {
               alt={birthdayConfig.recipientName}
               className="w-full h-full object-cover rounded-full"
             />
-            <span className="absolute -bottom-1 -right-1 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-900/90 border border-yellow-300/60 text-yellow-300 flex items-center justify-center shadow-lg group-hover:bg-purple-600 group-hover:text-white transition-colors">
+            <span className="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full bg-slate-900/90 border border-yellow-300/60 text-yellow-300 flex items-center justify-center shadow-lg group-hover:bg-purple-600 group-hover:text-white transition-colors">
               <Images className="w-3.5 h-3.5" />
             </span>
           </button>
@@ -106,41 +143,39 @@ export function FinaleScene() {
           ))}
         </div>
 
-        <p className="text-sm sm:text-base text-yellow-200 font-light italic leading-relaxed">
+        <p className="text-xs sm:text-[13px] text-[#F5C451]/95 font-normal italic leading-[1.45] max-w-md mx-auto">
           {birthdayConfig.finale.quote}
         </p>
 
-        <h1 className="text-3xl sm:text-5xl md:text-6xl font-black font-heading tracking-tight bg-gradient-to-r from-yellow-300 via-pink-300 to-cyan-300 bg-clip-text text-transparent text-glow-gold">
+        <h1 className="text-2xl sm:text-4xl font-bold font-heading tracking-[-0.03em] leading-[1.1] bg-gradient-to-b from-white via-white to-[#F5C451] bg-clip-text text-transparent">
           {birthdayConfig.finale.heading}
         </h1>
 
-        <p className="text-slate-200 text-xs sm:text-sm md:text-base max-w-lg mx-auto leading-relaxed">
+        <p className="text-xs sm:text-[13px] text-[var(--apple-label-2)] max-w-md mx-auto leading-[1.45]">
           {birthdayConfig.finale.subheading}
         </p>
 
         {/* Post-birthday milestone pill */}
         {!timeStats.isBirthdayToday && timeMachineMode === 'today' && (
-          <div className="inline-flex flex-wrap items-center justify-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-cyan-400/30 text-xs text-cyan-200">
-            <Clock className="w-3.5 h-3.5 text-yellow-300" />
+          <div className="inline-flex flex-wrap items-center justify-center gap-1.5 px-3.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.12] text-[11px] sm:text-[12px] text-white/85 tabular-nums">
+            <Clock className="w-3.5 h-3.5 text-[#F5C451]" />
             <span>
-              Ngày thứ <strong className="text-yellow-300">{timeStats.daysSinceLastBirthday}</strong> sau sinh nhật tuổi {timeStats.currentAge}
+              Ngày thứ <strong className="text-[#F5C451]">{timeStats.daysSinceLastBirthday}</strong> sau sinh nhật tuổi {timeStats.currentAge}
             </span>
-            <span className="text-slate-500">•</span>
+            <span className="text-white/30">·</span>
             <span>
-              Còn <strong className="text-cyan-300">{timeStats.daysUntilNextBirthday} ngày</strong> tới tuổi {timeStats.nextAge}
+              Còn <strong className="text-sky-300">{timeStats.daysUntilNextBirthday} ngày</strong> tới tuổi {timeStats.nextAge}
             </span>
           </div>
         )}
 
-        {/* Highlight Card for Recipient */}
-        <div className="pt-2">
-          <div className="inline-block p-1 rounded-2xl bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-400 shadow-xl">
-            <div className="bg-slate-950 px-6 py-3 rounded-[14px] flex items-center gap-3">
-              <Heart className="w-5 h-5 text-pink-500 fill-current animate-pulse" />
-              <span className="font-heading font-bold text-sm sm:text-base text-white tracking-wider">
-                MÃI LÀ NHỮNG NGƯỜI BẠN TỐT NHẤT!
-              </span>
-            </div>
+        {/* Highlight Badge */}
+        <div className="pt-0.5">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.05] border border-white/[0.12]">
+            <Heart className="w-3.5 h-3.5 text-rose-400 fill-current animate-pulse" />
+            <span className="font-heading font-semibold text-[12px] sm:text-[13px] text-white tracking-[-0.01em]">
+              Mãi là những người bạn tốt nhất
+            </span>
           </div>
         </div>
       </motion.div>
@@ -148,23 +183,38 @@ export function FinaleScene() {
       {/* Bottom Actions */}
       <div className="flex flex-wrap items-center justify-center gap-2.5 pt-4">
         <button
+          type="button"
           onClick={handleRestart}
-          className="px-5 py-2 rounded-full bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 text-white font-bold text-xs tracking-wider uppercase shadow-xl glow-gold hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
+          className="apple-btn-primary min-h-[44px] px-6 text-[13px]"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
+          <RotateCcw className="w-4 h-4" />
           <span>{birthdayConfig.finale.replayButtonText}</span>
         </button>
 
         <button
+          type="button"
           onClick={handleCopyLink}
-          className="px-4 py-2 rounded-full glass-panel text-slate-300 hover:text-white font-medium text-xs tracking-wider uppercase transition-colors flex items-center gap-1.5 cursor-pointer"
+          className={`min-h-[44px] px-5 rounded-full font-medium text-[13px] transition-all flex items-center gap-2 cursor-pointer border ${
+            linkCopied
+              ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200'
+              : 'apple-btn-glass'
+          }`}
         >
-          <Share2 className="w-3.5 h-3.5 text-cyan-400" />
-          <span>Chia sẻ món quà</span>
+          {linkCopied ? (
+            <>
+              <Check className="w-4 h-4 text-emerald-300" />
+              <span>Đã sao chép!</span>
+            </>
+          ) : (
+            <>
+              <Share2 className="w-4 h-4 text-sky-300" />
+              <span>Chia sẻ món quà</span>
+            </>
+          )}
         </button>
       </div>
 
-      {/* Album Avatar Picker Modal */}
+      {/* Album Avatar Picker Apple Sheet */}
       <AnimatePresence>
         {isAvatarPickerOpen && (
           <motion.div
@@ -172,16 +222,21 @@ export function FinaleScene() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setIsAvatarPickerOpen(false)}
-            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Chọn ảnh đại diện từ album"
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.92, y: 12 }}
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.92, y: 12 }}
+              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+              transition={{ duration: 0.26, ease: [0.32, 0.72, 0, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-xl glass-panel-glow rounded-3xl p-4 sm:p-5 border border-yellow-400/35 shadow-2xl space-y-3 text-left"
+              className="w-full max-w-xl glass-panel-glow rounded-[26px] p-5 space-y-3.5 text-left"
             >
-              <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+              <div className="apple-sheet-grabber" aria-hidden="true" />
+              <div className="flex items-center justify-between border-b border-white/[0.1] pb-2.5">
                 <div className="flex items-center gap-2">
                   <Images className="w-4 h-4 text-yellow-300" />
                   <h3 className="text-sm sm:text-base font-bold text-white font-heading">

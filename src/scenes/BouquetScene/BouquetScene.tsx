@@ -243,18 +243,18 @@ export function BouquetScene() {
             initial={{ opacity: 0, y: -16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -16 }}
-            transition={{ duration: 0.35 }}
-            className="relative z-20 text-center max-w-lg mx-auto space-y-1 pointer-events-auto"
+            transition={{ duration: 0.35, ease: [0.32, 0.72, 0, 1] }}
+            className="relative z-20 text-center max-w-lg mx-auto space-y-1.5 pointer-events-auto"
           >
-            <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-semibold bg-pink-500/20 text-pink-200 border border-pink-400/35 shadow-lg">
-              <Flower2 className="w-3 h-3 text-pink-300 animate-spin" style={{ animationDuration: '8s' }} />
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[12px] font-medium glass-clear text-white/85">
+              <Flower2 className="w-3.5 h-3.5 text-rose-300 animate-spin" style={{ animationDuration: '10s' }} />
               {birthdayConfig.bouquet.badge}
             </span>
-            <h2 className="text-xl sm:text-3xl font-black font-heading tracking-tight bg-gradient-to-r from-pink-300 via-rose-200 to-amber-200 bg-clip-text text-transparent drop-shadow-md">
+            <h2 className="text-xl sm:text-3xl font-bold font-heading tracking-[-0.03em] bg-gradient-to-b from-white via-white to-rose-200 bg-clip-text text-transparent">
               {birthdayConfig.bouquet.title}
             </h2>
-            <p className="text-slate-300/90 text-[11px] sm:text-xs max-w-md mx-auto">
-              Kéo để xoay bó hoa 3D tùy ý • Chạm vào hoa để nở &amp; tung cánh hoa bay
+            <p className="text-[var(--apple-label-2)] text-[12px] sm:text-[13px] max-w-md mx-auto">
+              Kéo để xoay bó hoa 3D · Chạm vào hoa để nở &amp; tung cánh hoa bay
             </p>
           </motion.div>
         )}
@@ -263,7 +263,7 @@ export function BouquetScene() {
       {/* Center Interactive 360° Viewport Spacer */}
       <div className="flex-1 w-full pointer-events-none" />
 
-      {/* Compact Bottom Control Bar + Show/Hide Toggle */}
+      {/* Apple Liquid Glass Floating Action Pill */}
       <div className="relative z-20 w-full flex flex-col items-center gap-2 pointer-events-auto">
         <AnimatePresence mode="wait">
           {showControls ? (
@@ -272,85 +272,87 @@ export function BouquetScene() {
               initial={{ opacity: 0, y: 14, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 14, scale: 0.96 }}
-              transition={{ duration: 0.25 }}
-              className="glass-panel-glow rounded-full px-2.5 py-2 border border-pink-400/30 shadow-2xl flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 max-w-full"
+              transition={{ duration: 0.25, ease: [0.32, 0.72, 0, 1] }}
+              className="glass-dock rounded-full p-1.5 flex flex-wrap items-center justify-center gap-1.5 max-w-full"
             >
               <button
+                type="button"
                 onClick={handleToggleBloom}
                 title={bouquetBloomed ? birthdayConfig.bouquet.foldBudButtonText : birthdayConfig.bouquet.bloomButtonText}
-                className={`py-1.5 px-3 rounded-full font-semibold text-xs transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 ${
-                  bouquetBloomed
-                    ? 'bg-white/10 text-pink-100 hover:bg-white/20 border border-pink-400/30'
-                    : 'bg-gradient-to-r from-pink-600 via-rose-500 to-amber-500 text-white font-bold shadow-md'
-                }`}
+                className="min-h-[38px] px-3.5 rounded-full bg-white/[0.1] hover:bg-white/[0.16] text-white/95 font-medium text-[12px] transition-colors flex items-center gap-1.5 cursor-pointer active:scale-95"
               >
                 {bouquetBloomed ? (
                   <>
-                    <RotateCcw className="w-3.5 h-3.5 text-pink-300" />
+                    <RotateCcw className="w-3.5 h-3.5 text-rose-300" />
                     <span>Thu nụ</span>
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-3.5 h-3.5 text-yellow-200 animate-pulse" />
+                    <Sparkles className="w-3.5 h-3.5 text-[#F5C451]" />
                     <span>Nở hoa</span>
                   </>
                 )}
               </button>
 
               <button
+                type="button"
                 onClick={handlePetalBurst}
                 title={birthdayConfig.bouquet.petalBurstButtonText}
-                className="py-1.5 px-3 rounded-full bg-gradient-to-r from-rose-500/85 via-pink-500/85 to-purple-600/85 hover:from-rose-500 hover:to-purple-500 text-white font-semibold text-xs border border-pink-300/35 transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
+                className="min-h-[38px] px-3.5 rounded-full bg-white/[0.1] hover:bg-white/[0.16] text-white/95 font-medium text-[12px] transition-colors flex items-center gap-1.5 cursor-pointer active:scale-95"
               >
-                <Wind className="w-3.5 h-3.5 text-amber-200" />
+                <Wind className="w-3.5 h-3.5 text-rose-200" />
                 <span>Cánh hoa bay</span>
               </button>
 
               <button
+                type="button"
                 onClick={handleContinue}
-                className="py-1.5 px-3.5 rounded-full bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 text-white font-bold text-xs tracking-wide shadow-md hover:brightness-110 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer"
+                className="apple-btn-primary min-h-[38px] px-4 text-[12px]"
               >
                 <span>Đọc thư</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
 
               <button
+                type="button"
                 onClick={() => {
                   audioManager.playButtonSfx();
                   setHandControlEnabled((v) => !v);
                 }}
                 title="Bật/tắt điều khiển ảnh bằng bàn tay (chụm ngón phóng to, lướt tay chuyển ảnh)"
-                className={`py-1.5 px-3 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 border ${
+                className={`min-h-[38px] px-3.5 rounded-full text-[12px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer active:scale-95 border ${
                   handControlEnabled
-                    ? 'bg-cyan-500/25 text-cyan-200 border-cyan-400/60 shadow-[0_0_12px_rgba(34,211,238,0.4)]'
-                    : 'bg-white/10 text-slate-200 hover:bg-white/20 border-white/15'
+                    ? 'bg-sky-500/25 text-sky-200 border-sky-400/50'
+                    : 'bg-white/[0.08] text-white/85 hover:bg-white/[0.14] border-transparent'
                 }`}
               >
-                <Hand className="w-3.5 h-3.5 text-cyan-300" />
+                <Hand className="w-3.5 h-3.5 text-sky-300" />
                 <span>{handControlEnabled ? 'Tắt tay' : 'Điều khiển tay'}</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => {
                   audioManager.playButtonSfx();
                   setShowGuide((v) => !v);
                 }}
                 title="Hướng dẫn thao tác & cử chỉ tay"
                 aria-label="Hướng dẫn thao tác"
-                className={`p-1.5 rounded-full border text-xs transition-all flex items-center justify-center cursor-pointer active:scale-95 ${
+                className={`min-w-[38px] min-h-[38px] rounded-full text-xs transition-colors flex items-center justify-center cursor-pointer active:scale-95 ${
                   showGuide
-                    ? 'bg-amber-400/25 text-amber-200 border-amber-300/60 shadow-[0_0_10px_rgba(251,191,36,0.35)]'
-                    : 'bg-slate-900/60 hover:bg-slate-800/80 text-amber-200/90 hover:text-amber-200 border-white/15'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-white/[0.08] hover:bg-white/[0.14] text-white/80 hover:text-white'
                 }`}
               >
                 <HelpCircle className="w-4 h-4" />
               </button>
 
               <button
+                type="button"
                 onClick={() => setShowControls(false)}
                 title="Ẩn các nút thao tác để xem trọn bó hoa"
                 aria-label="Ẩn nút thao tác"
-                className="py-1.5 px-2.5 rounded-full bg-slate-900/60 hover:bg-slate-800/80 text-slate-300 hover:text-white border border-white/15 text-xs transition-all flex items-center gap-1 cursor-pointer active:scale-95"
+                className="min-h-[38px] px-3 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-white/75 hover:text-white text-[12px] transition-colors flex items-center gap-1 cursor-pointer active:scale-95"
               >
                 <EyeOff className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Ẩn</span>
@@ -359,21 +361,22 @@ export function BouquetScene() {
           ) : (
             <motion.button
               key="controls-toggle"
-              initial={{ opacity: 0, y: 10, scale: 0.9 }}
+              type="button"
+              initial={{ opacity: 0, y: 10, scale: 0.94 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 10, scale: 0.9 }}
-              transition={{ duration: 0.2 }}
+              exit={{ opacity: 0, y: 10, scale: 0.94 }}
+              transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
               onClick={() => setShowControls(true)}
-              className="glass-panel rounded-full px-3.5 py-1.5 text-xs font-semibold text-pink-200 hover:text-white border border-pink-400/35 shadow-xl flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+              className="glass-dock min-h-[40px] rounded-full px-4 text-[12px] font-medium text-white/90 hover:text-white flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all"
             >
-              <Eye className="w-3.5 h-3.5 text-pink-300" />
+              <Eye className="w-3.5 h-3.5 text-rose-200" />
               <span>Thao tác</span>
             </motion.button>
           )}
         </AnimatePresence>
       </div>
 
-      {/* Interactive Guide Popover Modal */}
+      {/* Interactive Guide Apple Sheet Modal */}
       <AnimatePresence>
         {showGuide && (
           <motion.div
@@ -381,70 +384,75 @@ export function BouquetScene() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setShowGuide(false)}
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 pointer-events-auto"
+            className="fixed inset-0 z-40 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 pointer-events-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Hướng dẫn tương tác"
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.92, y: 12 }}
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.92, y: 12 }}
+              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+              transition={{ duration: 0.26, ease: [0.32, 0.72, 0, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm glass-panel-glow rounded-3xl p-4 sm:p-5 border border-pink-400/35 shadow-2xl space-y-3 text-left"
+              className="w-full max-w-sm glass-panel-glow rounded-[26px] p-5 space-y-3.5 text-left"
             >
-              <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+              <div className="apple-sheet-grabber" aria-hidden="true" />
+              <div className="flex items-center justify-between pb-1">
                 <div className="flex items-center gap-2">
-                  <HelpCircle className="w-4 h-4 text-amber-300" />
-                  <h3 className="text-sm font-bold text-white font-heading">
+                  <HelpCircle className="w-4 h-4 text-[#F5C451]" />
+                  <h3 className="text-[15px] font-semibold text-white tracking-[-0.01em]">
                     Hướng dẫn tương tác
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowGuide(false)}
-                  className="p-1 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                   aria-label="Đóng hướng dẫn"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="space-y-2.5 text-xs">
-                <div className="flex items-start gap-2.5 p-2 rounded-xl bg-white/5 border border-white/10">
-                  <div className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 shrink-0">
+              <div className="rounded-[18px] bg-white/[0.06] border border-white/[0.08] divide-y divide-white/[0.08] overflow-hidden text-xs">
+                <div className="flex items-start gap-3 p-3">
+                  <div className="p-2 rounded-[10px] bg-sky-500/15 text-sky-300 shrink-0">
                     <ZoomIn className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="font-semibold text-cyan-200">👌 Chụm ngón cái &amp; trỏ</p>
-                    <p className="text-[11px] text-slate-300">Phóng to tấm ảnh gần nhất; mở tay ra để thu ảnh về vòng bay.</p>
+                    <p className="text-[13px] font-medium text-white">Chụm ngón cái &amp; trỏ</p>
+                    <p className="text-[12px] text-[var(--apple-label-2)] mt-0.5 leading-snug">Phóng to tấm ảnh gần nhất; mở tay ra để thu về vòng bay.</p>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-2.5 p-2 rounded-xl bg-white/5 border border-white/10">
-                  <div className="p-1.5 rounded-lg bg-purple-500/20 text-purple-300 shrink-0">
+                <div className="flex items-start gap-3 p-3">
+                  <div className="p-2 rounded-[10px] bg-purple-500/15 text-purple-300 shrink-0">
                     <ArrowLeftRight className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="font-semibold text-purple-200">🖐 Lướt / vẫy tay trái – phải</p>
-                    <p className="text-[11px] text-slate-300">Xoay vòng ảnh theo tay hoặc lướt chuyển sang ảnh kế tiếp khi đang phóng to.</p>
+                    <p className="text-[13px] font-medium text-white">Lướt tay trái – phải</p>
+                    <p className="text-[12px] text-[var(--apple-label-2)] mt-0.5 leading-snug">Xoay vòng ảnh theo tay hoặc chuyển ảnh khi đang phóng to.</p>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-2.5 p-2 rounded-xl bg-white/5 border border-white/10">
-                  <div className="p-1.5 rounded-lg bg-pink-500/20 text-pink-300 shrink-0">
+                <div className="flex items-start gap-3 p-3">
+                  <div className="p-2 rounded-[10px] bg-rose-500/15 text-rose-300 shrink-0">
                     <Rotate3d className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="font-semibold text-pink-200">Xoay bó hoa 3D tùy ý</p>
-                    <p className="text-[11px] text-slate-300">Kéo chuột/chạm màn hình để xoay mọi góc và cuộn để phóng to/nhỏ bó hoa.</p>
+                    <p className="text-[13px] font-medium text-white">Xoay bó hoa 3D tùy ý</p>
+                    <p className="text-[12px] text-[var(--apple-label-2)] mt-0.5 leading-snug">Kéo màn hình để xoay mọi góc và cuộn để phóng to/nhỏ.</p>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-2.5 p-2 rounded-xl bg-white/5 border border-white/10">
-                  <div className="p-1.5 rounded-lg bg-amber-500/20 text-amber-300 shrink-0">
+                <div className="flex items-start gap-3 p-3">
+                  <div className="p-2 rounded-[10px] bg-amber-500/15 text-[#F5C451] shrink-0">
                     <Flower2 className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="font-semibold text-amber-200">Chạm trực tiếp vào bó hoa</p>
-                    <p className="text-[11px] text-slate-300">Đánh thức bó hoa nở rộ và tung hiệu ứng cánh hoa bay.</p>
+                    <p className="text-[13px] font-medium text-white">Chạm trực tiếp vào bó hoa</p>
+                    <p className="text-[12px] text-[var(--apple-label-2)] mt-0.5 leading-snug">Đánh thức bó hoa nở rộ và tung hiệu ứng cánh hoa bay.</p>
                   </div>
                 </div>
               </div>
@@ -457,23 +465,23 @@ export function BouquetScene() {
       <AnimatePresence>
         {handControlEnabled && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: 10 }}
+            initial={{ opacity: 0, scale: 0.92, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, y: 10 }}
-            className="fixed top-16 right-4 z-30 glass-panel rounded-2xl p-2 border border-cyan-400/35 shadow-xl pointer-events-auto flex flex-col items-center gap-1.5 max-w-[148px]"
+            exit={{ opacity: 0, scale: 0.92, y: 10 }}
+            className="fixed top-[calc(env(safe-area-inset-top)+72px)] right-4 z-30 glass-dock rounded-[20px] p-2.5 pointer-events-auto flex flex-col items-center gap-1.5 max-w-[156px]"
           >
-            <div className="relative w-24 h-[72px] rounded-xl overflow-hidden bg-slate-950/80 border border-white/10">
+            <div className="relative w-28 h-[84px] rounded-[12px] overflow-hidden bg-black/70 border border-white/10">
               <canvas ref={previewCanvasRef} width={96} height={72} className="w-full h-full object-cover" />
               <button
                 type="button"
                 onClick={() => setHandControlEnabled(false)}
-                className="absolute top-1 right-1 w-4 h-4 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80 cursor-pointer"
+                className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/65 text-white flex items-center justify-center hover:bg-black/85 cursor-pointer"
                 aria-label="Tắt camera điều khiển tay"
               >
-                <X className="w-2.5 h-2.5" />
+                <X className="w-3 h-3" />
               </button>
             </div>
-            <p className="text-[10px] font-semibold text-center leading-tight text-cyan-200">
+            <p className="text-[11px] font-medium text-center leading-tight text-white/90">
               {handState.error
                 ? handState.error
                 : handState.isLoading
@@ -481,12 +489,12 @@ export function BouquetScene() {
                 : !handState.handDetected
                 ? 'Đưa tay trước camera'
                 : handState.isPinching
-                ? '👌 Đang phóng to ảnh'
-                : '🖐 Lướt tay để xoay ảnh'}
+                ? '👌 Đang phóng to'
+                : '🖐 Lướt tay để xoay'}
             </p>
             {!handState.error && (
-              <p className="text-[9px] text-slate-400 text-center leading-tight">
-                👌 Chụm: Phóng to • 🖐 Lướt: Chuyển
+              <p className="text-[11px] text-[var(--apple-label-2)] text-center leading-tight">
+                Chụm: Phóng to
               </p>
             )}
           </motion.div>
