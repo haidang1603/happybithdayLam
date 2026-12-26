@@ -4,7 +4,7 @@ import { toPng } from 'html-to-image';
 import { X, Download, Share2, Check, Sparkles, PenLine, Send, Trash2 } from 'lucide-react';
 import { birthdayConfig } from '@/config/birthday.config';
 import { audioManager } from '@/utils/audioManager';
-import { triggerGiftSparkles } from '@/components/effects/ConfettiBurst';
+import { triggerBirthdayConfetti, triggerGiftSparkles } from '@/components/effects/ConfettiBurst';
 import {
   MAX_REPLY_CHARS,
   MAX_SIGNATURE_CHARS,
@@ -60,11 +60,14 @@ export function ReplyPostcardModal({
 
   const [scale, setScale] = useState<number>(1);
   const [isExporting, setIsExporting] = useState(false);
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
   const [exportSuccess, setExportSuccess] = useState(false);
+  const [emailSentSuccess, setEmailSentSuccess] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
 
   const previewContainerRef = useRef<HTMLDivElement>(null);
   const postcardRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const canNativeShare =
     typeof navigator !== 'undefined' && typeof navigator.share === 'function';
@@ -158,13 +161,15 @@ export function ReplyPostcardModal({
     ? 'rgba(190, 24, 93, 0.13)'
     : 'rgba(120, 80, 35, 0.16)';
 
-  const renderPostcardPng = async (): Promise<{ dataUrl: string; filename: string } | null> => {
+  const renderPostcardPng = async (
+    pixelRatio: number = 2.5
+  ): Promise<{ dataUrl: string; filename: string } | null> => {
     if (!postcardRef.current) return null;
     const filename = buildPostcardFilename();
     await new Promise((resolve) => setTimeout(resolve, 100));
     const dataUrl = await toPng(postcardRef.current, {
       cacheBust: true,
-      pixelRatio: 2.5,
+      pixelRatio,
       backgroundColor: activeThemeObj.exportBg,
       width: POSTCARD_BASE_WIDTH,
       height: POSTCARD_BASE_HEIGHT,
@@ -237,6 +242,81 @@ export function ReplyPostcardModal({
       window.setTimeout(() => setExportError(null), 4000);
     } finally {
       setIsExporting(false);
+    }
+  };
+
+  const handleSendToEmail = async () => {
+    const normalizedMessage = normalizeReplyMessage(message);
+    if (!normalizedMessage) {
+      audioManager.playButtonSfx();
+      textareaRef.current?.focus();
+      setExportError('Lam viết vài dòng nhỏ trước khi gửi cho Đăng nhé ✨');
+      window.setTimeout(() => setExportError(null), 3500);
+      return;
+    }
+
+    try {
+      setIsSendingEmail(true);
+      setExportError(null);
+      setEmailSentSuccess(false);
+      audioManager.playButtonSfx();
+
+      // Render crisp postcard PNG at 2x so payload stays comfortably under Vercel's 4.5 MB limit
+      let postcardDataUrl: string | undefined;
+      let filename = buildPostcardFilename();
+      try {
+        const rendered = await renderPostcardPng(2);
+        if (rendered) {
+          postcardDataUrl = rendered.dataUrl;
+          filename = rendered.filename;
+        }
+      } catch (renderErr) {
+        console.error('Postcard PNG render failed before email send:', renderErr);
+      }
+
+      const response = await fetch('/api/send-reply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: normalizedMessage,
+          signature: displaySignature,
+          moodEmoji: activeMoodObj.emoji,
+          moodLabel: activeMoodObj.label,
+          replyContext: replyContextLabel,
+          dateLabel,
+          filename,
+          postcardDataUrl,
+        }),
+      });
+
+      const payload = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        code?: string;
+      };
+
+      if (!response.ok || !payload.ok) {
+        const fallbackMsg =
+          payload.code === 'NOT_CONFIGURED' || response.status === 404 || response.status === 503
+            ? 'Hiện chưa kết nối được hộp thư tự động — Lam nhấn "Lưu Bưu Thiếp (PNG)" để gửi qua Zalo/Messenger cho Đăng nhé!'
+            : payload.error || 'Chưa gửi được email lúc này — Lam thử lại hoặc tải ảnh bưu thiếp nhé!';
+        setExportError(fallbackMsg);
+        window.setTimeout(() => setExportError(null), 5500);
+        return;
+      }
+
+      audioManager.playChimeCelebration();
+      triggerBirthdayConfetti();
+      setEmailSentSuccess(true);
+      window.setTimeout(() => setEmailSentSuccess(false), 5000);
+    } catch (err) {
+      console.error('Failed to send reply email:', err);
+      setExportError(
+        'Hiện chưa kết nối được hộp thư tự động — Lam nhấn "Lưu Bưu Thiếp (PNG)" để gửi qua Zalo/Messenger cho Đăng nhé!'
+      );
+      window.setTimeout(() => setExportError(null), 5500);
+    } finally {
+      setIsSendingEmail(false);
     }
   };
 
@@ -619,6 +699,7 @@ export function ReplyPostcardModal({
                   </div>
                 </div>
                 <textarea
+                  ref={textareaRef}
                   id="reply-postcard-message"
                   rows={3}
                   maxLength={MAX_REPLY_CHARS}
@@ -649,14 +730,29 @@ export function ReplyPostcardModal({
               </div>
             </div>
 
-            {/* Inline export error */}
+            {/* Email sent confirmation banner */}
+            <AnimatePresence>
+              {emailSentSuccess && (
+                <motion.p
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  className="text-[12px] text-emerald-100 bg-emerald-500/20 border border-emerald-400/45 rounded-full px-4 py-1.5 text-center font-medium"
+                  role="status"
+                >
+                  💌 Đã gửi bưu thiếp hồi âm thẳng vào Gmail của {birthdayConfig.senderName} rồi nha!
+                </motion.p>
+              )}
+            </AnimatePresence>
+
+            {/* Inline export / email error */}
             <AnimatePresence>
               {exportError && (
                 <motion.p
                   initial={{ opacity: 0, y: -4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
-                  className="text-[11px] text-rose-100 bg-rose-500/20 border border-rose-400/40 rounded-full px-3.5 py-1.5 text-center"
+                  className="text-[11px] text-rose-100 bg-rose-500/20 border border-rose-400/40 rounded-2xl px-3.5 py-2 text-center leading-snug"
                   role="alert"
                 >
                   {exportError}
@@ -665,46 +761,74 @@ export function ReplyPostcardModal({
             </AnimatePresence>
 
             {/* Action Buttons */}
-            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-              {canNativeShare && (
-                <button
-                  type="button"
-                  onClick={handleShare}
-                  disabled={isExporting}
-                  className="apple-btn-glass min-h-[42px] px-4 text-[13px] disabled:opacity-50"
-                >
-                  <Share2 className="w-4 h-4 text-sky-300" />
-                  <span>Chia sẻ ảnh</span>
-                </button>
-              )}
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={handleSendToEmail}
+                disabled={isSendingEmail || isExporting}
+                className={`min-h-[42px] px-5 rounded-full font-semibold text-[13px] flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95 disabled:opacity-50 ${
+                  emailSentSuccess
+                    ? 'bg-emerald-500/30 text-emerald-100 border border-emerald-400/50'
+                    : 'apple-btn-primary'
+                }`}
+              >
+                {isSendingEmail ? (
+                  <>
+                    <Sparkles className="w-4 h-4 animate-spin text-[#F5C451]" />
+                    <span>Đang gửi cho Đăng...</span>
+                  </>
+                ) : emailSentSuccess ? (
+                  <>
+                    <Check className="w-4 h-4 text-emerald-300" />
+                    <span>Đã gửi vào Mail!</span>
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-4 h-4 text-[#F5C451]" />
+                    <span>Gửi thẳng cho Đăng</span>
+                  </>
+                )}
+              </button>
 
               <button
                 type="button"
                 onClick={handleSavePng}
-                disabled={isExporting}
-                className={`min-h-[42px] px-5 rounded-full font-semibold text-[13px] flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95 disabled:opacity-50 ${
+                disabled={isExporting || isSendingEmail}
+                className={`min-h-[42px] px-4 rounded-full font-medium text-[13px] flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 disabled:opacity-50 border ${
                   exportSuccess
-                    ? 'bg-emerald-500/30 text-emerald-100 border border-emerald-400/50'
-                    : 'apple-btn-primary'
+                    ? 'bg-emerald-500/25 text-emerald-100 border-emerald-400/45'
+                    : 'apple-btn-glass'
                 }`}
               >
                 {isExporting ? (
                   <>
                     <Sparkles className="w-4 h-4 animate-spin text-[#F5C451]" />
-                    <span>Đang tạo bưu thiếp...</span>
+                    <span>Đang lưu...</span>
                   </>
                 ) : exportSuccess ? (
                   <>
                     <Check className="w-4 h-4 text-emerald-300" />
-                    <span>Đã lưu bưu thiếp!</span>
+                    <span>Đã lưu ảnh!</span>
                   </>
                 ) : (
                   <>
                     <Download className="w-4 h-4 text-[#F5C451]" />
-                    <span>Lưu Bưu Thiếp (PNG)</span>
+                    <span>Lưu Bưu Thiếp</span>
                   </>
                 )}
               </button>
+
+              {canNativeShare && (
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  disabled={isExporting || isSendingEmail}
+                  className="apple-btn-glass min-h-[42px] px-4 text-[13px] disabled:opacity-50"
+                >
+                  <Share2 className="w-4 h-4 text-sky-300" />
+                  <span>Chia sẻ</span>
+                </button>
+              )}
             </div>
           </motion.div>
         </motion.div>

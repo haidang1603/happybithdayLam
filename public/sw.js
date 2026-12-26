@@ -1,4 +1,4 @@
-const CACHE_NAME = 'galaxy-lam-v1';
+const CACHE_NAME = 'galaxy-lam-v2';
 
 const APP_SHELL = [
   '/',
@@ -7,7 +7,6 @@ const APP_SHELL = [
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png',
-  '/icons/icon.svg',
 ];
 
 self.addEventListener('install', (event) => {
