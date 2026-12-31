@@ -1,5 +1,7 @@
-export type CosmicMood = 'auto' | 'galaxy' | 'snow' | 'meteor' | 'dawn';
-export type ResolvedCosmicMood = 'galaxy' | 'snow' | 'meteor' | 'dawn';
+import { isNewYearSkyDate } from '@/utils/newYearEve';
+
+export type CosmicMood = 'auto' | 'galaxy' | 'snow' | 'meteor' | 'dawn' | 'newyear';
+export type ResolvedCosmicMood = 'galaxy' | 'snow' | 'meteor' | 'dawn' | 'newyear';
 
 export interface CosmicMoodOption {
   id: CosmicMood;
@@ -15,7 +17,7 @@ export const COSMIC_MOOD_OPTIONS: CosmicMoodOption[] = [
     label: 'Tự động theo mùa',
     shortLabel: 'Tự động',
     emoji: '✨',
-    description: 'Tháng 12 tự bật Tuyết Giáng Sinh, các tháng khác là Galaxy',
+    description: 'Tháng 12 bật Tuyết, dịp Giao Thừa bật Đèn Trời & Pháo Hoa, còn lại Galaxy',
   },
   {
     id: 'galaxy',
@@ -45,6 +47,13 @@ export const COSMIC_MOOD_OPTIONS: CosmicMoodOption[] = [
     emoji: '🌅',
     description: 'Ánh sáng vàng hồng ấm áp tràn đầy năng lượng',
   },
+  {
+    id: 'newyear',
+    label: 'Đêm Giao Thừa Rực Rỡ',
+    shortLabel: 'Giao Thừa',
+    emoji: '🎆',
+    description: 'Đèn trời vàng ấm, bầu trời đêm lễ hội & pháo hoa ngân hà',
+  },
 ];
 
 export function resolveCosmicMood(
@@ -53,6 +62,9 @@ export function resolveCosmicMood(
 ): ResolvedCosmicMood {
   if (mood !== 'auto') {
     return mood;
+  }
+  if (isNewYearSkyDate(now)) {
+    return 'newyear';
   }
   // Automatically switch to Christmas Snow in December
   if (now.getMonth() === 11) {

@@ -7,7 +7,14 @@ function loadInitialMood(): CosmicMood {
   try {
     if (typeof window !== 'undefined') {
       const saved = window.localStorage.getItem(MOOD_STORAGE_KEY);
-      if (saved === 'auto' || saved === 'galaxy' || saved === 'snow' || saved === 'meteor' || saved === 'dawn') {
+      if (
+        saved === 'auto' ||
+        saved === 'galaxy' ||
+        saved === 'snow' ||
+        saved === 'meteor' ||
+        saved === 'dawn' ||
+        saved === 'newyear'
+      ) {
         return saved;
       }
     }
@@ -19,6 +26,12 @@ function loadInitialMood(): CosmicMood {
 
 export type SceneId = 'portal' | 'cake' | 'memories' | 'gift' | 'bouquet' | 'letter' | 'finale';
 export type TimeMachineMode = 'today' | 'birthday';
+
+export interface QueuedFireworkTarget {
+  nx: number;
+  ny: number;
+  seq: number;
+}
 
 export interface SceneMeta {
   id: SceneId;
@@ -63,8 +76,15 @@ interface ExperienceState {
   // Time Machine Mode ('today' shows post-birthday stats, 'birthday' replays original 02/12 vibe)
   timeMachineMode: TimeMachineMode;
 
-  // Cosmic Mood ('auto' | 'galaxy' | 'snow' | 'meteor' | 'dawn')
+  // Cosmic Mood ('auto' | 'galaxy' | 'snow' | 'meteor' | 'dawn' | 'newyear')
   cosmicMood: CosmicMood;
+
+  // New Year's Eve overlay & fireworks salvo state
+  newYearEveOpen: boolean;
+  newYearEveActiveCelebration: boolean;
+  fireworksShowPlaying: boolean;
+  fireworkSalvoCount: number;
+  queuedFireworkTarget: QueuedFireworkTarget | null;
   
   // Actions
   setScene: (scene: SceneId) => void;
@@ -87,6 +107,12 @@ interface ExperienceState {
   setActiveMemoryId: (id: string | null) => void;
   setTimeMachineMode: (mode: TimeMachineMode) => void;
   setCosmicMood: (mood: CosmicMood) => void;
+  openNewYearEve: () => void;
+  closeNewYearEve: () => void;
+  setNewYearEveCelebration: (active: boolean) => void;
+  setFireworksShowPlaying: (playing: boolean) => void;
+  triggerFireworkSalvo: () => void;
+  queueFireworkAt: (nx: number, ny: number) => void;
   resetExperience: () => void;
 }
 
@@ -111,20 +137,44 @@ export const useExperienceStore = create<ExperienceState>((set, get) => ({
   activeMemoryId: null,
   timeMachineMode: 'today',
   cosmicMood: loadInitialMood(),
+  newYearEveOpen: false,
+  newYearEveActiveCelebration: false,
+  fireworksShowPlaying: false,
+  fireworkSalvoCount: 0,
+  queuedFireworkTarget: null,
   
-  setScene: (scene) => set({ currentScene: scene }),
+  setScene: (scene) => {
+    const state = get();
+    const shouldPlay =
+      scene === 'finale'
+        ? state.webGLSupported
+        : state.newYearEveActiveCelebration && state.webGLSupported;
+    set({ currentScene: scene, fireworksShowPlaying: shouldPlay });
+  },
   
   nextScene: () => {
-    const currentIndex = SCENE_ORDER.findIndex((s) => s.id === get().currentScene);
+    const state = get();
+    const currentIndex = SCENE_ORDER.findIndex((s) => s.id === state.currentScene);
     if (currentIndex < SCENE_ORDER.length - 1) {
-      set({ currentScene: SCENE_ORDER[currentIndex + 1].id });
+      const next = SCENE_ORDER[currentIndex + 1].id;
+      const shouldPlay =
+        next === 'finale'
+          ? state.webGLSupported
+          : state.newYearEveActiveCelebration && state.webGLSupported;
+      set({ currentScene: next, fireworksShowPlaying: shouldPlay });
     }
   },
   
   prevScene: () => {
-    const currentIndex = SCENE_ORDER.findIndex((s) => s.id === get().currentScene);
+    const state = get();
+    const currentIndex = SCENE_ORDER.findIndex((s) => s.id === state.currentScene);
     if (currentIndex > 0) {
-      set({ currentScene: SCENE_ORDER[currentIndex - 1].id });
+      const prev = SCENE_ORDER[currentIndex - 1].id;
+      const shouldPlay =
+        prev === 'finale'
+          ? state.webGLSupported
+          : state.newYearEveActiveCelebration && state.webGLSupported;
+      set({ currentScene: prev, fireworksShowPlaying: shouldPlay });
     }
   },
   
@@ -171,6 +221,35 @@ export const useExperienceStore = create<ExperienceState>((set, get) => ({
     set({ cosmicMood: mood });
   },
   
+  openNewYearEve: () => set({ newYearEveOpen: true }),
+
+  closeNewYearEve: () =>
+    set({
+      newYearEveOpen: false,
+      newYearEveActiveCelebration: false,
+      fireworksShowPlaying: false,
+      queuedFireworkTarget: null,
+    }),
+
+  setNewYearEveCelebration: (active) =>
+    set({
+      newYearEveActiveCelebration: active,
+      fireworksShowPlaying: active && get().webGLSupported,
+    }),
+
+  setFireworksShowPlaying: (playing) => set({ fireworksShowPlaying: playing }),
+
+  triggerFireworkSalvo: () => set((state) => ({ fireworkSalvoCount: state.fireworkSalvoCount + 1 })),
+
+  queueFireworkAt: (nx, ny) =>
+    set((state) => ({
+      queuedFireworkTarget: {
+        nx,
+        ny,
+        seq: (state.queuedFireworkTarget?.seq ?? 0) + 1,
+      },
+    })),
+
   resetExperience: () => set({
     currentScene: 'portal',
     hasEntered: false,
@@ -180,8 +259,13 @@ export const useExperienceStore = create<ExperienceState>((set, get) => ({
     petalBurstCount: 0,
     letterRead: false,
     activeMemoryId: null,
-  timeMachineMode: 'today',
-  cosmicMood: loadInitialMood(),
+    timeMachineMode: 'today',
+    cosmicMood: loadInitialMood(),
+    newYearEveOpen: false,
+    newYearEveActiveCelebration: false,
+    fireworksShowPlaying: false,
+    fireworkSalvoCount: 0,
+    queuedFireworkTarget: null,
   }),
 }));
 

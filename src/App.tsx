@@ -8,6 +8,7 @@ import { AccessibilityBar } from '@/components/ui/AccessibilityBar';
 import { MemoryLightbox } from '@/features/memories/MemoryLightbox';
 import { CosmicCompanion } from '@/features/companion/CosmicCompanion';
 import { SnowGroundOverlay } from '@/components/effects/SnowGroundOverlay';
+import { NewYearEveMoment } from '@/features/newyear/NewYearEveMoment';
 
 // Eager portal scene for instant first paint; lazy-load subsequent scenes
 import { GalaxyPortalScene } from '@/scenes/GalaxyPortal/GalaxyPortalScene';
@@ -34,12 +35,17 @@ const FinaleScene = lazy(() =>
 import { detectWebGLSupport, detectIsMobile } from '@/utils/webglDetect';
 import { resolveCosmicMood } from '@/utils/cosmicMood';
 import { audioManager } from '@/utils/audioManager';
+import { getNewYearEveStatus, hasSeenAutoPrompt } from '@/utils/newYearEve';
+
+const SHOW_COSMIC_COMPANION = false;
 
 export default function App() {
   const currentScene = useExperienceStore((state) => state.currentScene);
   const hasEntered = useExperienceStore((state) => state.hasEntered);
   const activeMemoryId = useExperienceStore((state) => state.activeMemoryId);
   const cosmicMood = useExperienceStore((state) => state.cosmicMood);
+  const newYearEveOpen = useExperienceStore((state) => state.newYearEveOpen);
+  const openNewYearEve = useExperienceStore((state) => state.openNewYearEve);
   const setWebGLSupported = useExperienceStore((state) => state.setWebGLSupported);
   const setLowPerformance = useExperienceStore((state) => state.setLowPerformance);
   const setReducedMotion = useExperienceStore((state) => state.setReducedMotion);
@@ -47,31 +53,48 @@ export default function App() {
   const prevScene = useExperienceStore((state) => state.prevScene);
 
   const resolvedMood = useMemo(() => resolveCosmicMood(cosmicMood), [cosmicMood]);
+  const effectiveMood = newYearEveOpen ? 'newyear' : resolvedMood;
 
   const moodBackgroundClass =
-    resolvedMood === 'snow'
+    effectiveMood === 'snow'
       ? 'bg-gradient-to-b from-[#061126] via-[#070d1f] to-[#0a162e]'
-      : resolvedMood === 'meteor'
+      : effectiveMood === 'meteor'
         ? 'bg-gradient-to-b from-[#02030a] via-[#050816] to-[#080b1f]'
-        : resolvedMood === 'dawn'
+        : effectiveMood === 'dawn'
           ? 'bg-gradient-to-b from-[#1d0f24] via-[#1c1026] to-[#2e1622]'
-          : 'bg-[#070817]';
+          : effectiveMood === 'newyear'
+            ? 'bg-gradient-to-b from-[#14071e] via-[#1c0b28] to-[#2e1022]'
+            : 'bg-[#070817]';
 
   // Keep mobile PWA status bar / browser chrome tinted to match active sky mood
   useEffect(() => {
     const themeColor =
-      resolvedMood === 'snow'
+      effectiveMood === 'snow'
         ? '#061126'
-        : resolvedMood === 'meteor'
+        : effectiveMood === 'meteor'
           ? '#02030a'
-          : resolvedMood === 'dawn'
+          : effectiveMood === 'dawn'
             ? '#1d0f24'
-            : '#070817';
+            : effectiveMood === 'newyear'
+              ? '#14071e'
+              : '#070817';
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (meta) {
       meta.setAttribute('content', themeColor);
     }
-  }, [resolvedMood]);
+  }, [effectiveMood]);
+
+  // Auto-open New Year's Eve moment once during peak Solar/Lunar window
+  useEffect(() => {
+    const nyStatus = getNewYearEveStatus(new Date());
+    if (!nyStatus.isAutoPromptEligible || hasSeenAutoPrompt(nyStatus.target.autoPromptKey)) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      openNewYearEve();
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [openNewYearEve]);
 
   useEffect(() => {
     // 1. Check WebGL support
@@ -92,7 +115,7 @@ export default function App() {
   // Keyboard navigation between scenes (ArrowLeft / ArrowRight)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!hasEntered || activeMemoryId !== null) return;
+      if (!hasEntered || activeMemoryId !== null || newYearEveOpen) return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       const tag = (document.activeElement?.tagName ?? '').toUpperCase();
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -108,7 +131,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [hasEntered, activeMemoryId, nextScene, prevScene]);
+  }, [hasEntered, activeMemoryId, newYearEveOpen, nextScene, prevScene]);
 
   return (
     <div className={`relative min-h-screen w-full ${moodBackgroundClass} text-[#F8FAFC] overflow-x-hidden transition-colors duration-1000`}>
@@ -122,13 +145,21 @@ export default function App() {
       <MusicPlayer />
       <AccessibilityBar />
       <FloatingNav />
-      <CosmicCompanion />
+      {SHOW_COSMIC_COMPANION && <CosmicCompanion />}
 
       {/* Fullscreen Photo Lightbox Modal */}
       <MemoryLightbox />
 
+      {/* Fullscreen Interactive New Year's Eve Moment */}
+      <NewYearEveMoment />
+
       {/* Scene Content Transitions */}
-      <main className="relative z-10 w-full min-h-screen pointer-events-none">
+      <main
+        className={`relative z-10 w-full min-h-screen pointer-events-none transition-opacity duration-300 ${
+          newYearEveOpen ? 'opacity-0' : 'opacity-100'
+        }`}
+        aria-hidden={newYearEveOpen}
+      >
         <Suspense
           fallback={
             <div className="w-full min-h-screen flex items-center justify-center">

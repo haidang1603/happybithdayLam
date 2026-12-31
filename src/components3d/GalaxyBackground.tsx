@@ -8,6 +8,7 @@ import { computeBackgroundLayout, type BackgroundLayout } from '@/utils/responsi
 import {
   createBandedPlanetTexture,
   createBeachSandTexture,
+  createBuildingFacadeTexture,
   createGlowOrbTexture,
   createMilkyWayBandTexture,
   createMoonTexture,
@@ -65,6 +66,15 @@ const SKY_PALETTES: Record<
     auroraB: '#fbbf24',
     auroraOpacity: 0.34,
   },
+  newyear: {
+    zenith: '#04030c',
+    mid: '#0e071d',
+    horizon: '#240d22',
+    glow: '#d97706',
+    auroraA: '#f59e0b',
+    auroraB: '#fb7185',
+    auroraOpacity: 0.26,
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -75,7 +85,9 @@ export function GalaxyBackground() {
   const isLowPerformance = useExperienceStore((state) => state.isLowPerformance);
   const reducedMotion = useExperienceStore((state) => state.reducedMotion);
   const cosmicMood = useExperienceStore((state) => state.cosmicMood);
+  const newYearEveOpen = useExperienceStore((state) => state.newYearEveOpen);
   const resolvedMood = useMemo(() => resolveCosmicMood(cosmicMood), [cosmicMood]);
+  const effectiveMood: ResolvedCosmicMood = newYearEveOpen ? 'newyear' : resolvedMood;
 
   const { camera, size } = useThree();
   const layout = useMemo(
@@ -160,21 +172,21 @@ export function GalaxyBackground() {
   return (
     <group>
       {/* Mood-tuned lighting */}
-      <ambientLight intensity={resolvedMood === 'dawn' ? 0.92 : 0.68} />
+      <ambientLight intensity={effectiveMood === 'dawn' ? 0.92 : effectiveMood === 'newyear' ? 0.8 : 0.68} />
       <directionalLight
         position={[10, 15, 10]}
-        intensity={resolvedMood === 'dawn' ? 1.45 : 1.25}
-        color={resolvedMood === 'dawn' ? '#FDE68A' : '#FFFFFF'}
+        intensity={effectiveMood === 'dawn' ? 1.45 : effectiveMood === 'newyear' ? 1.35 : 1.25}
+        color={effectiveMood === 'dawn' || effectiveMood === 'newyear' ? '#FDE68A' : '#FFFFFF'}
       />
       <pointLight
         position={[-15, -10, -5]}
         intensity={1.5}
         color={
-          resolvedMood === 'dawn'
+          effectiveMood === 'dawn' || effectiveMood === 'newyear'
             ? '#FB7185'
-            : resolvedMood === 'snow'
+            : effectiveMood === 'snow'
               ? '#38BDF8'
-              : resolvedMood === 'meteor'
+              : effectiveMood === 'meteor'
                 ? '#4F46E5'
                 : '#7C5CFF'
         }
@@ -183,32 +195,32 @@ export function GalaxyBackground() {
         position={[12, 10, -10]}
         intensity={1.8}
         color={
-          resolvedMood === 'dawn'
+          effectiveMood === 'dawn' || effectiveMood === 'newyear'
             ? '#FBBF24'
-            : resolvedMood === 'snow'
+            : effectiveMood === 'snow'
               ? '#E0F2FE'
               : '#38BDF8'
         }
       />
 
       {/* Layer 1: Atmospheric Gradient Sky Dome */}
-      <AtmosphericSkyDome mood={resolvedMood} reducedMotion={reducedMotion} />
+      <AtmosphericSkyDome mood={effectiveMood} reducedMotion={reducedMotion} />
 
       {/* Layer 1B: Panoramic Milky Way Dust-Lane Band & Distant Spiral Galaxies */}
-      <MilkyWayBandMesh mood={resolvedMood} reducedMotion={reducedMotion} layout={layout} />
-      <DistantSpiralGalaxies mood={resolvedMood} reducedMotion={reducedMotion} layout={layout} />
+      <MilkyWayBandMesh mood={effectiveMood} reducedMotion={reducedMotion} layout={layout} />
+      <DistantSpiralGalaxies mood={effectiveMood} reducedMotion={reducedMotion} layout={layout} />
 
       {/* Layer 2: Dual-Layer Flowing Aurora / Nebula Ribbon Curtains */}
       <AuroraRibbon
-        mood={resolvedMood}
+        mood={effectiveMood}
         reducedMotion={reducedMotion}
-        position={[0, resolvedMood === 'dawn' ? -1.5 : layout.isPortrait ? 6.8 : 5.2, -24]}
+        position={[0, effectiveMood === 'dawn' ? -1.5 : layout.isPortrait ? 6.8 : 5.2, -24]}
         scale={[Math.max(0.65, layout.xScale), 1, 1]}
       />
       <AuroraRibbon
-        mood={resolvedMood}
+        mood={effectiveMood}
         reducedMotion={reducedMotion}
-        position={[0, resolvedMood === 'dawn' ? 0.5 : layout.isPortrait ? 9.0 : 7.4, -29]}
+        position={[0, effectiveMood === 'dawn' ? 0.5 : layout.isPortrait ? 9.0 : 7.4, -29]}
         scale={[Math.max(0.75, layout.xScale * 1.15), 0.85, 1]}
         phaseOffset={2.1}
         opacityMultiplier={0.55}
@@ -217,7 +229,7 @@ export function GalaxyBackground() {
       {/* Layer 3: Deep Pinpoint Starfield + Tilted Milky Way Band */}
       <DeepStarfieldAndMilkyWay
         starTexture={textures.starGlow}
-        mood={resolvedMood}
+        mood={effectiveMood}
         isLowPerformance={isLowPerformance}
         reducedMotion={reducedMotion}
         layout={layout}
@@ -226,26 +238,26 @@ export function GalaxyBackground() {
       {/* Layer 4: Painterly Wispy Nebulae Clouds */}
       <LayeredNebulae
         cloudTexture={textures.nebulaCloud}
-        mood={resolvedMood}
+        mood={effectiveMood}
         isLowPerformance={isLowPerformance}
         reducedMotion={reducedMotion}
         layout={layout}
       />
 
       {/* Layer 5: Delicate Astronomical Constellations & Celestial Meridian Arcs */}
-      <ConstellationOverlay flareTexture={textures.starFlare} mood={resolvedMood} layout={layout} />
-      <CelestialAstrolabeArcs mood={resolvedMood} reducedMotion={reducedMotion} layout={layout} />
+      <ConstellationOverlay flareTexture={textures.starFlare} mood={effectiveMood} layout={layout} />
+      <CelestialAstrolabeArcs mood={effectiveMood} reducedMotion={reducedMotion} layout={layout} />
 
       {/* Layer 6: Twinkling Diamond Flare Hero Stars */}
       <TwinklingFlareStars
         flareTexture={textures.starFlare}
-        mood={resolvedMood}
+        mood={effectiveMood}
         isLowPerformance={isLowPerformance}
         reducedMotion={reducedMotion}
       />
 
       {/* Layer 7: Mood-specific Detailed 3D Landmarks & Atmospheric Overlays */}
-      {resolvedMood === 'galaxy' && (
+      {effectiveMood === 'galaxy' && (
         <>
           <GalaxyLandmarks3D
             starTexture={textures.starGlow}
@@ -263,7 +275,7 @@ export function GalaxyBackground() {
         </>
       )}
 
-      {resolvedMood === 'snow' && (
+      {effectiveMood === 'snow' && (
         <>
           <ChristmasScenery3D
             cloudTexture={textures.nebulaCloud}
@@ -280,7 +292,7 @@ export function GalaxyBackground() {
         </>
       )}
 
-      {resolvedMood === 'meteor' && (
+      {effectiveMood === 'meteor' && (
         <>
           <MeteorScenery3D
             cloudTexture={textures.nebulaCloud}
@@ -297,7 +309,7 @@ export function GalaxyBackground() {
         </>
       )}
 
-      {resolvedMood === 'dawn' && (
+      {effectiveMood === 'dawn' && (
         <>
           <DawnScenery3D
             sunbeamTexture={textures.sunbeam}
@@ -313,10 +325,28 @@ export function GalaxyBackground() {
         </>
       )}
 
+      {effectiveMood === 'newyear' && (
+        <NewYearScenery3D
+          starTexture={textures.starGlow}
+          isLowPerformance={isLowPerformance}
+          reducedMotion={reducedMotion}
+          layout={layout}
+        />
+      )}
+
+      {(effectiveMood === 'newyear' || currentScene === 'finale') && (
+        <NightCitySkyline3D
+          starTexture={textures.starGlow}
+          isLowPerformance={isLowPerformance}
+          reducedMotion={reducedMotion}
+          layout={layout}
+        />
+      )}
+
       {/* Layer 8: Foreground & Midground Floating Stardust */}
       <FloatingStardust
         texture={textures.starGlow}
-        mood={resolvedMood}
+        mood={effectiveMood}
         isLowPerformance={isLowPerformance}
         reducedMotion={reducedMotion}
       />
@@ -520,7 +550,7 @@ function MilkyWayBandMesh({
 
   const bandTex = useMemo(() => {
     const core =
-      mood === 'dawn'
+      mood === 'dawn' || mood === 'newyear'
         ? '#FDBA74'
         : mood === 'snow'
           ? '#BAE6FD'
@@ -528,7 +558,7 @@ function MilkyWayBandMesh({
             ? '#A5B4FC'
             : '#F5D0FE';
     const arm =
-      mood === 'dawn'
+      mood === 'dawn' || mood === 'newyear'
         ? '#FB7185'
         : mood === 'snow'
           ? '#0284C7'
@@ -719,7 +749,7 @@ function DeepStarfieldAndMilkyWay({
     const col = new Float32Array(milkyCount * 3);
 
     const coreColor = new THREE.Color(
-      mood === 'dawn'
+      mood === 'dawn' || mood === 'newyear'
         ? '#FDBA74'
         : mood === 'snow'
           ? '#BAE6FD'
@@ -728,7 +758,7 @@ function DeepStarfieldAndMilkyWay({
             : '#F0ABFC'
     );
     const armColor = new THREE.Color(
-      mood === 'dawn'
+      mood === 'dawn' || mood === 'newyear'
         ? '#FB7185'
         : mood === 'snow'
           ? '#38BDF8'
@@ -828,7 +858,7 @@ function LayeredNebulae({
     const colors = new Float32Array(count * 3);
 
     const c1 = new THREE.Color(
-      mood === 'dawn'
+      mood === 'dawn' || mood === 'newyear'
         ? '#F43F5E'
         : mood === 'snow'
           ? '#0284C7'
@@ -837,7 +867,7 @@ function LayeredNebulae({
             : '#6D4AFF'
     );
     const c2 = new THREE.Color(
-      mood === 'dawn'
+      mood === 'dawn' || mood === 'newyear'
         ? '#F59E0B'
         : mood === 'snow'
           ? '#7DD3FC'
@@ -846,7 +876,7 @@ function LayeredNebulae({
             : '#D946EF'
     );
     const c3 = new THREE.Color(
-      mood === 'dawn'
+      mood === 'dawn' || mood === 'newyear'
         ? '#FDE68A'
         : mood === 'snow'
           ? '#2DD4BF'
@@ -1027,7 +1057,7 @@ function ConstellationOverlay({
   }, [layout.xScale, layout.isPortrait]);
 
   const lineColor =
-    mood === 'dawn' ? '#FDE68A' : mood === 'snow' ? '#BAE6FD' : '#C4B5FD';
+    mood === 'dawn' || mood === 'newyear' ? '#FDE68A' : mood === 'snow' ? '#BAE6FD' : '#C4B5FD';
 
   return (
     <group>
@@ -1082,7 +1112,7 @@ function CelestialAstrolabeArcs({
     }
   });
 
-  const color = mood === 'dawn' ? '#FDE68A' : mood === 'snow' ? '#BAE6FD' : '#A78BFA';
+  const color = mood === 'dawn' || mood === 'newyear' ? '#FDE68A' : mood === 'snow' ? '#BAE6FD' : '#A78BFA';
 
   return (
     <group ref={groupRef} position={[0, 0, -30]} scale={Math.max(0.58, layout.xScale)}>
@@ -3322,6 +3352,689 @@ function DawnDustOverlay({
 }
 
 // ---------------------------------------------------------------------------
+// Layer 7D: New Year's Eve Floating 3D Sky Lanterns & Rising Golden Embers
+// ---------------------------------------------------------------------------
+interface SkyLanternDef {
+  baseX: number;
+  startY: number;
+  z: number;
+  speed: number;
+  scale: number;
+  swayAmp: number;
+  swayFreq: number;
+  phase: number;
+  bodyColor: string;
+  glowColor: string;
+}
+
+function NewYearScenery3D({
+  starTexture,
+  isLowPerformance,
+  reducedMotion,
+  layout,
+}: {
+  starTexture: THREE.Texture;
+  isLowPerformance: boolean;
+  reducedMotion: boolean;
+  layout: BackgroundLayout;
+}) {
+  const lanternCount = isLowPerformance ? 14 : 26;
+  const emberCount = isLowPerformance ? 80 : 180;
+  const lanternRefs = useRef<Array<THREE.Group | null>>([]);
+  const embersRef = useRef<THREE.Points>(null!);
+
+  const bodyGeometry = useMemo(() => new THREE.CylinderGeometry(0.32, 0.2, 0.56, 12, 1, false), []);
+  const rimGeometry = useMemo(() => new THREE.TorusGeometry(0.2, 0.018, 6, 16), []);
+  const capGeometry = useMemo(() => new THREE.TorusGeometry(0.32, 0.014, 6, 16), []);
+  const rimMaterial = useMemo(
+    () => new THREE.MeshBasicMaterial({ color: '#451a03', transparent: true, opacity: 0.72 }),
+    []
+  );
+  const bodyMaterials = useMemo(
+    () => [
+      new THREE.MeshBasicMaterial({ color: '#fbbf24', transparent: true, opacity: 0.86 }),
+      new THREE.MeshBasicMaterial({ color: '#fb923c', transparent: true, opacity: 0.84 }),
+      new THREE.MeshBasicMaterial({ color: '#f43f5e', transparent: true, opacity: 0.82 }),
+      new THREE.MeshBasicMaterial({ color: '#fde68a', transparent: true, opacity: 0.88 }),
+    ],
+    []
+  );
+  const flameHaloMaterial = useMemo(
+    () =>
+      new THREE.SpriteMaterial({
+        map: starTexture,
+        color: '#fef08a',
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    [starTexture]
+  );
+
+  useEffect(() => {
+    return () => {
+      bodyGeometry.dispose();
+      rimGeometry.dispose();
+      capGeometry.dispose();
+      rimMaterial.dispose();
+      bodyMaterials.forEach((m) => m.dispose());
+      flameHaloMaterial.dispose();
+    };
+  }, [bodyGeometry, rimGeometry, capGeometry, rimMaterial, bodyMaterials, flameHaloMaterial]);
+
+  const lanterns = useMemo<SkyLanternDef[]>(() => {
+    const rand = createSeededRandom(20270101);
+    const xSpan = (layout.isPortrait ? 8.5 : 18) * Math.max(0.7, layout.xScale);
+    const colors = [
+      { body: '#fbbf24', glow: '#fef08a' },
+      { body: '#fb923c', glow: '#fed7aa' },
+      { body: '#f43f5e', glow: '#fda4af' },
+      { body: '#fde68a', glow: '#ffffff' },
+    ];
+
+    return Array.from({ length: lanternCount }, (_, i) => {
+      const c = colors[i % colors.length];
+      return {
+        baseX: (rand() - 0.5) * 2 * xSpan,
+        startY: -6.5 + rand() * 19.5,
+        z: -22 + rand() * 15,
+        speed: 0.42 + rand() * 0.48,
+        scale: (0.72 + rand() * 0.78) * layout.objScale,
+        swayAmp: 0.35 + rand() * 0.65,
+        swayFreq: 0.35 + rand() * 0.45,
+        phase: rand() * Math.PI * 2,
+        bodyColor: c.body,
+        glowColor: c.glow,
+      };
+    });
+  }, [lanternCount, layout.isPortrait, layout.xScale, layout.objScale]);
+
+  const emberData = useMemo(() => {
+    const rand = createSeededRandom(20270206);
+    const pos = new Float32Array(emberCount * 3);
+    const col = new Float32Array(emberCount * 3);
+    const vel = new Float32Array(emberCount * 3);
+    const palette = [
+      new THREE.Color('#FEF08A'),
+      new THREE.Color('#F59E0B'),
+      new THREE.Color('#FB7185'),
+      new THREE.Color('#FFFFFF'),
+    ];
+
+    for (let i = 0; i < emberCount; i++) {
+      const i3 = i * 3;
+      pos[i3] = (rand() - 0.5) * 28;
+      pos[i3 + 1] = (rand() - 0.5) * 22;
+      pos[i3 + 2] = -20 + rand() * 20;
+
+      const c = palette[Math.floor(rand() * palette.length)];
+      col[i3] = c.r;
+      col[i3 + 1] = c.g;
+      col[i3 + 2] = c.b;
+
+      vel[i3] = 0.5 + rand() * 0.75; // upward speed
+      vel[i3 + 1] = rand() * Math.PI * 2; // sway phase
+      vel[i3 + 2] = 0.25 + rand() * 0.4; // sway strength
+    }
+
+    return { pos, col, vel };
+  }, [emberCount]);
+
+  useFrame((state, delta) => {
+    if (reducedMotion) return;
+    const dt = Math.min(delta, 0.05);
+    const t = state.clock.elapsedTime;
+
+    for (let i = 0; i < lanterns.length; i++) {
+      const grp = lanternRefs.current[i];
+      if (!grp) continue;
+      const def = lanterns[i];
+      grp.position.y += def.speed * dt;
+      if (grp.position.y > 13) {
+        grp.position.y = -11;
+      }
+      grp.position.x = def.baseX + Math.sin(t * def.swayFreq + def.phase) * def.swayAmp;
+      grp.rotation.z = Math.sin(t * def.swayFreq * 0.9 + def.phase) * 0.08;
+      grp.rotation.y += dt * 0.14;
+    }
+
+    if (embersRef.current) {
+      const posAttr = embersRef.current.geometry.attributes.position as THREE.BufferAttribute;
+      const arr = posAttr.array as Float32Array;
+      for (let i = 0; i < emberCount; i++) {
+        const i3 = i * 3;
+        arr[i3 + 1] += emberData.vel[i3] * dt;
+        arr[i3] += Math.sin(t * 1.1 + emberData.vel[i3 + 1]) * emberData.vel[i3 + 2] * dt;
+        if (arr[i3 + 1] > 12) {
+          arr[i3 + 1] = -11;
+        }
+      }
+      posAttr.needsUpdate = true;
+    }
+  });
+
+  return (
+    <group>
+      {lanterns.map((def, idx) => (
+        <group
+          key={`sky-lantern-${idx}`}
+          ref={(el) => {
+            lanternRefs.current[idx] = el;
+          }}
+          position={[def.baseX, def.startY, def.z]}
+          scale={def.scale}
+        >
+          <mesh geometry={bodyGeometry} material={bodyMaterials[idx % bodyMaterials.length]} />
+          <mesh
+            geometry={rimGeometry}
+            material={rimMaterial}
+            position={[0, -0.27, 0]}
+            rotation={[Math.PI / 2, 0, 0]}
+          />
+          <mesh
+            geometry={capGeometry}
+            material={rimMaterial}
+            position={[0, 0.27, 0]}
+            rotation={[Math.PI / 2, 0, 0]}
+          />
+          <sprite material={flameHaloMaterial} position={[0, -0.05, 0]} scale={[1.85, 1.85, 1]} />
+        </group>
+      ))}
+
+      <points ref={embersRef}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[emberData.pos, 3]} />
+          <bufferAttribute attach="attributes-color" args={[emberData.col, 3]} />
+        </bufferGeometry>
+        <pointsMaterial
+          map={starTexture}
+          size={0.26}
+          vertexColors
+          transparent
+          opacity={0.9}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          sizeAttenuation
+        />
+      </points>
+    </group>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Layer 7E: Dark Night City Skyline with Illuminated Windows & Reflections
+// ---------------------------------------------------------------------------
+interface SkylineBuildingDef {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+  h: number;
+  d: number;
+  matIdx: number;
+  hasAntenna: boolean;
+  isSpire?: boolean;
+  beaconPhase: number;
+}
+
+function NightCitySkyline3D({
+  starTexture,
+  isLowPerformance,
+  reducedMotion,
+  layout,
+}: {
+  starTexture: THREE.Texture;
+  isLowPerformance: boolean;
+  reducedMotion: boolean;
+  layout: BackgroundLayout;
+}) {
+  const { size } = useThree();
+
+  // Compute exact frustum bounds at city depth with generous side & bottom overscan
+  const { halfW, bottomY } = useMemo(() => {
+    const d = 34; // camera z≈19 to mid skyline z≈-15
+    const fovRad = THREE.MathUtils.degToRad(layout.cameraFov);
+    const aspect = size.width / Math.max(1, size.height);
+    const halfH = d * Math.tan(fovRad / 2);
+    return {
+      halfW: halfH * aspect * 1.25,
+      bottomY: -halfH - 1.6,
+    };
+  }, [size.width, size.height, layout.cameraFov]);
+
+  const frontCount = isLowPerformance ? 26 : 46;
+  const midCount = isLowPerformance ? 24 : 42;
+  const backCount = isLowPerformance ? 22 : 38;
+
+  const beaconRefs = useRef<Array<THREE.Mesh | null>>([]);
+  const reflectionRef = useRef<THREE.Points>(null!);
+
+  // Procedural illuminated building facade textures & materials
+  const resources = useMemo(() => {
+    const facades = [
+      createBuildingFacadeTexture(8101, '#FBBF24'),
+      createBuildingFacadeTexture(8102, '#38BDF8'),
+      createBuildingFacadeTexture(8103, '#FB7185'),
+      createBuildingFacadeTexture(8104, '#FDE68A'),
+    ];
+    const horizonGlowTex = createGlowOrbTexture(
+      'rgba(245, 158, 11, 0.55)',
+      'rgba(36, 13, 34, 0)'
+    );
+
+    const frontMaterials = facades.map(
+      (tex) =>
+        new THREE.MeshBasicMaterial({
+          map: tex,
+          color: '#e2e8f0',
+        })
+    );
+    const midMaterials = facades.map(
+      (tex) =>
+        new THREE.MeshBasicMaterial({
+          map: tex,
+          color: '#cbd5e1',
+        })
+    );
+    const backMaterials = facades.map(
+      (tex) =>
+        new THREE.MeshBasicMaterial({
+          map: tex,
+          color: '#64748b',
+        })
+    );
+    const sideDarkMat = new THREE.MeshBasicMaterial({ color: '#050812' });
+    const groundMat = new THREE.MeshBasicMaterial({ color: '#03050c' });
+    const antennaMat = new THREE.MeshBasicMaterial({ color: '#1e293b' });
+    const beaconMat = new THREE.MeshBasicMaterial({
+      color: '#ef4444',
+      transparent: true,
+      opacity: 0.9,
+    });
+    const spireMat = new THREE.MeshBasicMaterial({ color: '#0b1120' });
+    const spireBandMat = new THREE.MeshBasicMaterial({
+      color: '#fde68a',
+      transparent: true,
+      opacity: 0.6,
+    });
+
+    const boxGeom = new THREE.BoxGeometry(1, 1, 1);
+    const antennaGeom = new THREE.CylinderGeometry(0.03, 0.05, 1.5, 6);
+    const beaconGeom = new THREE.SphereGeometry(0.11, 8, 8);
+    const spireGeom = new THREE.CylinderGeometry(0.22, 1.15, 11.5, 8);
+    const groundGeom = new THREE.PlaneGeometry(1, 14);
+    const hazeGeom = new THREE.PlaneGeometry(1, 12);
+
+    return {
+      facades,
+      horizonGlowTex,
+      frontMaterials,
+      midMaterials,
+      backMaterials,
+      sideDarkMat,
+      groundMat,
+      antennaMat,
+      beaconMat,
+      spireMat,
+      spireBandMat,
+      boxGeom,
+      antennaGeom,
+      beaconGeom,
+      spireGeom,
+      groundGeom,
+      hazeGeom,
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      resources.facades.forEach((t) => t.dispose());
+      resources.horizonGlowTex.dispose();
+      resources.frontMaterials.forEach((m) => m.dispose());
+      resources.midMaterials.forEach((m) => m.dispose());
+      resources.backMaterials.forEach((m) => m.dispose());
+      resources.sideDarkMat.dispose();
+      resources.groundMat.dispose();
+      resources.antennaMat.dispose();
+      resources.beaconMat.dispose();
+      resources.spireMat.dispose();
+      resources.spireBandMat.dispose();
+      resources.boxGeom.dispose();
+      resources.antennaGeom.dispose();
+      resources.beaconGeom.dispose();
+      resources.spireGeom.dispose();
+      resources.groundGeom.dispose();
+      resources.hazeGeom.dispose();
+    };
+  }, [resources]);
+
+  const { frontBuildings, midBuildings, backBuildings, beaconItems } = useMemo(() => {
+    const rand = createSeededRandom(20270815);
+    const front: SkylineBuildingDef[] = [];
+    const mid: SkylineBuildingDef[] = [];
+    const back: SkylineBuildingDef[] = [];
+    const beacons: Array<{ x: number; y: number; z: number; phase: number }> = [];
+
+    // Tier 1: Closely-packed foreground illuminated apartment blocks sealing the bottom edge
+    for (let i = 0; i < frontCount; i++) {
+      const t = (i / (frontCount - 1)) * 2 - 1;
+      const w = 1.45 + rand() * 1.4;
+      const h = 4.6 + rand() * 3.0;
+      const x = t * halfW + (rand() - 0.5) * 0.45;
+      const z = -13.0 + rand() * 1.2;
+      front.push({
+        x,
+        y: bottomY - 1.0 + h * 0.5,
+        z,
+        w,
+        h,
+        d: 1.15,
+        matIdx: Math.floor(rand() * 4),
+        hasAntenna: false,
+        beaconPhase: 0,
+      });
+    }
+
+    // Tier 2: Midground tall illuminated skyscrapers with rooftop beacons
+    for (let i = 0; i < midCount; i++) {
+      const t = (i / (midCount - 1)) * 2 - 1;
+      const isHero = i % 4 === 1;
+      const w = 1.35 + rand() * 1.5;
+      const h = isHero ? 8.2 + rand() * 4.4 : 5.4 + rand() * 3.8;
+      const x = t * halfW * 1.08 + (rand() - 0.5) * 0.7;
+      const z = -16.8 + rand() * 2.6;
+      const hasAntenna = isHero && beacons.length < (isLowPerformance ? 7 : 12);
+      const phase = rand() * Math.PI * 2;
+      mid.push({
+        x,
+        y: bottomY - 0.5 + h * 0.5,
+        z,
+        w,
+        h,
+        d: 1.25,
+        matIdx: Math.floor(rand() * 4),
+        hasAntenna,
+        beaconPhase: phase,
+      });
+      if (hasAntenna) {
+        beacons.push({ x, y: bottomY - 0.5 + h + 1.52, z, phase });
+      }
+    }
+
+    // Tier 3: Distant taller silhouette skyscrapers spanning full horizon
+    for (let i = 0; i < backCount; i++) {
+      const t = (i / (backCount - 1)) * 2 - 1;
+      const w = 1.65 + rand() * 1.9;
+      const h = 8.5 + rand() * 5.7;
+      const x = t * halfW * 1.2 + (rand() - 0.5) * 1.0;
+      const z = -21.8 + rand() * 2.6;
+      back.push({
+        x,
+        y: bottomY + h * 0.5,
+        z,
+        w,
+        h,
+        d: 1.0,
+        matIdx: i % 4,
+        hasAntenna: false,
+        beaconPhase: rand() * Math.PI * 2,
+      });
+    }
+
+    return {
+      frontBuildings: front,
+      midBuildings: mid,
+      backBuildings: back,
+      beaconItems: beacons,
+    };
+  }, [frontCount, midCount, backCount, bottomY, halfW, isLowPerformance]);
+
+  // Dense golden boulevard streetlights & lower city-floor bokeh points
+  const { streetPos, streetCol, refPos, refCol, refBaseX, refPhases } = useMemo(() => {
+    const rand = createSeededRandom(20270999);
+    const streetCount = isLowPerformance ? 60 : 120;
+    const refCount = isLowPerformance ? 65 : 130;
+
+    const sPos = new Float32Array(streetCount * 3);
+    const sCol = new Float32Array(streetCount * 3);
+    const sPalette = [
+      new THREE.Color('#FDE68A'),
+      new THREE.Color('#FBBF24'),
+      new THREE.Color('#FB923C'),
+      new THREE.Color('#E0F2FE'),
+      new THREE.Color('#FB7185'),
+    ];
+    for (let i = 0; i < streetCount; i++) {
+      const i3 = i * 3;
+      const t = (i / (streetCount - 1)) * 2 - 1;
+      sPos[i3] = t * halfW + (rand() - 0.5) * 0.65;
+      sPos[i3 + 1] = bottomY + 0.4 + rand() * 2.4;
+      sPos[i3 + 2] = -11.4 + (rand() - 0.5) * 0.5;
+      const c = sPalette[Math.floor(rand() * sPalette.length)];
+      sCol[i3] = c.r;
+      sCol[i3 + 1] = c.g;
+      sCol[i3 + 2] = c.b;
+    }
+
+    const rPos = new Float32Array(refCount * 3);
+    const rCol = new Float32Array(refCount * 3);
+    const rBaseX = new Float32Array(refCount);
+    const rPhases = new Float32Array(refCount);
+    const rPalette = [
+      new THREE.Color('#FDE047'),
+      new THREE.Color('#FB923C'),
+      new THREE.Color('#38BDF8'),
+      new THREE.Color('#FB7185'),
+    ];
+    for (let i = 0; i < refCount; i++) {
+      const i3 = i * 3;
+      const bx = (rand() - 0.5) * halfW * 2;
+      rBaseX[i] = bx;
+      rPos[i3] = bx;
+      rPos[i3 + 1] = bottomY + 0.25 + rand() * 1.4;
+      rPos[i3 + 2] = -11.35 + (rand() - 0.5) * 0.4;
+      rPhases[i] = rand() * Math.PI * 2;
+      const c = rPalette[Math.floor(rand() * rPalette.length)];
+      rCol[i3] = c.r;
+      rCol[i3 + 1] = c.g;
+      rCol[i3 + 2] = c.b;
+    }
+
+    return {
+      streetPos: sPos,
+      streetCol: sCol,
+      refPos: rPos,
+      refCol: rCol,
+      refBaseX: rBaseX,
+      refPhases: rPhases,
+    };
+  }, [bottomY, halfW, isLowPerformance]);
+
+  useFrame((state) => {
+    const t = state.clock.elapsedTime;
+    if (!reducedMotion) {
+      for (let i = 0; i < beaconItems.length; i++) {
+        const mesh = beaconRefs.current[i];
+        if (!mesh) continue;
+        const pulse = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.8 + beaconItems[i].phase), 3);
+        mesh.scale.setScalar(0.75 + pulse * 0.55);
+      }
+
+      if (reflectionRef.current) {
+        const posAttr = reflectionRef.current.geometry.attributes.position as THREE.BufferAttribute;
+        const arr = posAttr.array as Float32Array;
+        const count = refBaseX.length;
+        for (let i = 0; i < count; i++) {
+          arr[i * 3] = refBaseX[i] + Math.sin(t * 1.6 + refPhases[i]) * 0.14;
+        }
+        posAttr.needsUpdate = true;
+      }
+    }
+  });
+
+  const fullWidth = halfW * 2.8;
+
+  return (
+    <group>
+      {/* Layer 1: Full-width warm urban horizon haze glow */}
+      <mesh
+        geometry={resources.hazeGeom}
+        scale={[fullWidth, 1, 1]}
+        position={[0, bottomY + 7.5, -24.5]}
+      >
+        <meshBasicMaterial
+          map={resources.horizonGlowTex}
+          transparent
+          opacity={0.38}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
+
+      {/* Tier 3: Distant silhouette skyscrapers spanning entire horizon */}
+      {backBuildings.map((b, idx) => (
+        <mesh
+          key={`city-back-${idx}`}
+          geometry={resources.boxGeom}
+          position={[b.x, b.y, b.z]}
+          scale={[b.w, b.h, b.d]}
+          material={[
+            resources.sideDarkMat,
+            resources.sideDarkMat,
+            resources.sideDarkMat,
+            resources.sideDarkMat,
+            resources.backMaterials[b.matIdx],
+            resources.sideDarkMat,
+          ]}
+        />
+      ))}
+
+      {/* Iconic central tapered skyscrapers rising above the horizon */}
+      <group position={[-halfW * 0.22, bottomY + 5.75, -20.2]}>
+        <mesh geometry={resources.spireGeom} material={resources.spireMat} />
+        <mesh
+          position={[0, 5.75, 0]}
+          scale={[1.0, 1.5, 1.0]}
+          geometry={resources.antennaGeom}
+          material={resources.spireBandMat}
+        />
+      </group>
+      <group position={[halfW * 0.34, bottomY + 4.9, -20.8]} scale={[0.85, 0.85, 0.85]}>
+        <mesh geometry={resources.spireGeom} material={resources.spireMat} />
+        <mesh
+          position={[0, 5.75, 0]}
+          scale={[1.0, 1.4, 1.0]}
+          geometry={resources.antennaGeom}
+          material={resources.spireBandMat}
+        />
+      </group>
+
+      {/* Tier 2: Midground tall illuminated 3D skyscrapers */}
+      {midBuildings.map((b, idx) => (
+        <group key={`city-mid-${idx}`}>
+          <mesh
+            geometry={resources.boxGeom}
+            position={[b.x, b.y, b.z]}
+            scale={[b.w, b.h, b.d]}
+            material={[
+              resources.sideDarkMat,
+              resources.sideDarkMat,
+              resources.sideDarkMat,
+              resources.sideDarkMat,
+              resources.midMaterials[b.matIdx],
+              resources.sideDarkMat,
+            ]}
+          />
+          {b.hasAntenna && (
+            <mesh
+              geometry={resources.antennaGeom}
+              material={resources.antennaMat}
+              position={[b.x, bottomY - 0.5 + b.h + 0.75, b.z]}
+            />
+          )}
+        </group>
+      ))}
+
+      {/* Tier 1: Closely-packed foreground illuminated blocks filling the entire bottom edge */}
+      {frontBuildings.map((b, idx) => (
+        <mesh
+          key={`city-front-${idx}`}
+          geometry={resources.boxGeom}
+          position={[b.x, b.y, b.z]}
+          scale={[b.w, b.h, b.d]}
+          material={[
+            resources.sideDarkMat,
+            resources.sideDarkMat,
+            resources.sideDarkMat,
+            resources.sideDarkMat,
+            resources.frontMaterials[b.matIdx],
+            resources.sideDarkMat,
+          ]}
+        />
+      ))}
+
+      {/* Layer 4: Pulsing red rooftop aviation beacons */}
+      {beaconItems.map((b, idx) => (
+        <mesh
+          key={`city-beacon-${idx}`}
+          ref={(el) => {
+            beaconRefs.current[idx] = el;
+          }}
+          geometry={resources.beaconGeom}
+          material={resources.beaconMat}
+          position={[b.x, b.y, b.z]}
+        />
+      ))}
+
+      {/* Solid midnight city-floor backing sealing zero empty gap at the bottom */}
+      <mesh
+        geometry={resources.groundGeom}
+        material={resources.groundMat}
+        scale={[fullWidth, 1, 1]}
+        position={[0, bottomY - 5.5, -11.2]}
+      />
+
+      {/* Boulevard warm streetlights & city traffic glow */}
+      <points frustumCulled={false}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[streetPos, 3]} />
+          <bufferAttribute attach="attributes-color" args={[streetCol, 3]} />
+        </bufferGeometry>
+        <pointsMaterial
+          map={starTexture}
+          size={0.55}
+          vertexColors
+          transparent
+          opacity={0.94}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          sizeAttenuation
+        />
+      </points>
+
+      {/* Shimmering lower city bokeh lights */}
+      <points ref={reflectionRef} frustumCulled={false}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[refPos, 3]} />
+          <bufferAttribute attach="attributes-color" args={[refCol, 3]} />
+        </bufferGeometry>
+        <pointsMaterial
+          map={starTexture}
+          size={0.62}
+          vertexColors
+          transparent
+          opacity={0.62}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          sizeAttenuation
+        />
+      </points>
+    </group>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Layer 8: Deterministic Foreground & Midground Floating Stardust
 // ---------------------------------------------------------------------------
 function FloatingStardust({
@@ -3349,13 +4062,20 @@ function FloatingStardust({
         ? [new THREE.Color('#FFFFFF'), new THREE.Color('#E0F2FE'), new THREE.Color('#7DD3FC'), new THREE.Color('#FDE047')]
         : mood === 'dawn'
           ? [new THREE.Color('#FDE68A'), new THREE.Color('#FDA4AF'), new THREE.Color('#FFFFFF'), new THREE.Color('#FDBA74')]
-          : [
-              new THREE.Color('#FDE047'),
-              new THREE.Color('#FFFFFF'),
-              new THREE.Color('#67E8F9'),
-              new THREE.Color('#F472B6'),
-              new THREE.Color('#C084FC'),
-            ];
+          : mood === 'newyear'
+            ? [
+                new THREE.Color('#FDE047'),
+                new THREE.Color('#F59E0B'),
+                new THREE.Color('#FB7185'),
+                new THREE.Color('#FFFFFF'),
+              ]
+            : [
+                new THREE.Color('#FDE047'),
+                new THREE.Color('#FFFFFF'),
+                new THREE.Color('#67E8F9'),
+                new THREE.Color('#F472B6'),
+                new THREE.Color('#C084FC'),
+              ];
 
     for (let i = 0; i < count; i++) {
       const i3 = i * 3;

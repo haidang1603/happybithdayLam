@@ -33,10 +33,17 @@ export function FloatingNav() {
   const prevScene = useExperienceStore((state) => state.prevScene);
   const hasEntered = useExperienceStore((state) => state.hasEntered);
   const activeMemoryId = useExperienceStore((state) => state.activeMemoryId);
+  const newYearEveOpen = useExperienceStore((state) => state.newYearEveOpen);
+  const fireworksShowPlaying = useExperienceStore((state) => state.fireworksShowPlaying);
   const reducedMotion = useExperienceStore((state) => state.reducedMotion);
 
-  // Hide before entering portal or while the fullscreen photo lightbox is open
-  if ((currentScene === 'portal' && !hasEntered) || activeMemoryId !== null) {
+  // Hide before entering portal, while lightbox is open, or during New Year's Eve / fireworks show
+  if (
+    (currentScene === 'portal' && !hasEntered) ||
+    activeMemoryId !== null ||
+    newYearEveOpen ||
+    fireworksShowPlaying
+  ) {
     return null;
   }
 

@@ -647,3 +647,100 @@ export function createBeachSandTexture(seed = 707): THREE.CanvasTexture {
   tex.needsUpdate = true;
   return tex;
 }
+
+/** Procedural dark skyscraper facade with glowing apartment/office windows at night. */
+export function createBuildingFacadeTexture(
+  seed: number,
+  accentHex: string
+): THREE.CanvasTexture {
+  const width = 128;
+  const height = 256;
+  const { canvas, ctx } = makeCanvas(width, height);
+  const rand = createSeededRandom(seed);
+
+  if (ctx) {
+    // Deep dark midnight silhouette gradient
+    const bg = ctx.createLinearGradient(0, 0, 0, height);
+    bg.addColorStop(0, '#0a1024');
+    bg.addColorStop(0.45, '#070a18');
+    bg.addColorStop(1, '#040610');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle vertical glass/concrete bay lines
+    const cols = 6 + Math.floor(rand() * 3); // 6–8 columns
+    const rows = 18 + Math.floor(rand() * 9); // 18–26 floors
+    const padX = 8;
+    const padTop = 14;
+    const padBottom = 10;
+    const usableW = width - padX * 2;
+    const usableH = height - padTop - padBottom;
+    const cellW = usableW / cols;
+    const cellH = usableH / rows;
+
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+    ctx.lineWidth = 1;
+    for (let c = 0; c <= cols; c++) {
+      const bx = padX + c * cellW;
+      ctx.beginPath();
+      ctx.moveTo(bx, padTop);
+      ctx.lineTo(bx, height - padBottom);
+      ctx.stroke();
+    }
+
+    const warmColors = ['#FDE68A', '#FBBF24', '#FB923C', '#FEF3C7'];
+    const coolColors = ['#E0F2FE', '#BAE6FD', '#F8FAFC'];
+    const litProbability = 0.4 + rand() * 0.15;
+
+    for (let r = 0; r < rows; r++) {
+      // Occasional whole dark mechanical floor or brighter penthouse/lobby floor
+      const isTopRow = r === 0;
+      const floorBias = isTopRow ? 0.35 : r >= rows - 2 ? 0.25 : 0;
+      if (!isTopRow && rand() < 0.08) continue;
+
+      for (let c = 0; c < cols; c++) {
+        if (rand() > litProbability + floorBias) continue;
+
+        const wx = padX + c * cellW + cellW * 0.22;
+        const wy = padTop + r * cellH + cellH * 0.24;
+        const ww = Math.max(3, cellW * 0.56);
+        const wh = Math.max(2.5, cellH * 0.5);
+
+        const pick = rand();
+        const color =
+          isTopRow && pick < 0.45
+            ? accentHex
+            : pick < 0.68
+              ? warmColors[Math.floor(rand() * warmColors.length)]
+              : pick < 0.92
+                ? coolColors[Math.floor(rand() * coolColors.length)]
+                : accentHex;
+
+        // Soft warm outer bloom glow behind lit window
+        ctx.save();
+        ctx.globalAlpha = 0.22 + rand() * 0.18;
+        ctx.fillStyle = color;
+        ctx.fillRect(wx - 2, wy - 1.5, ww + 4, wh + 3);
+        ctx.restore();
+
+        // Crisp illuminated window pane
+        ctx.save();
+        ctx.globalAlpha = 0.72 + rand() * 0.28;
+        ctx.fillStyle = color;
+        ctx.fillRect(wx, wy, ww, wh);
+        ctx.restore();
+      }
+    }
+
+    // Thin luminous rooftop crown accent line
+    ctx.fillStyle = accentHex;
+    ctx.globalAlpha = 0.65;
+    ctx.fillRect(2, 2, width - 4, 2.5);
+    ctx.globalAlpha = 1;
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}

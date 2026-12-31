@@ -47,6 +47,7 @@ export function CosmicCompanion() {
   const letterRead = useExperienceStore((state) => state.letterRead);
   const musicPlaying = useExperienceStore((state) => state.musicPlaying);
   const activeMemoryId = useExperienceStore((state) => state.activeMemoryId);
+  const newYearEveOpen = useExperienceStore((state) => state.newYearEveOpen);
   const timeMachineMode = useExperienceStore((state) => state.timeMachineMode);
   const cosmicMood = useExperienceStore((state) => state.cosmicMood);
   const reducedMotion = useExperienceStore((state) => state.reducedMotion);
@@ -204,18 +205,18 @@ export function CosmicCompanion() {
     handlePatHead();
   }, [isBubbleOpen, triggerKey, activeMessage, handlePatHead]);
 
-  const isLightboxOpen = activeMemoryId !== null;
+  const isOverlayBlocking = activeMemoryId !== null || newYearEveOpen;
 
   return (
     <div
       ref={containerRef}
       className={`fixed inset-0 z-40 pointer-events-none overflow-hidden transition-opacity duration-300 ${
-        isLightboxOpen ? 'opacity-0' : 'opacity-100'
+        isOverlayBlocking ? 'opacity-0' : 'opacity-100'
       }`}
-      aria-hidden={isLightboxOpen}
+      aria-hidden={isOverlayBlocking}
     >
       <motion.div
-        drag={!isLightboxOpen}
+        drag={!isOverlayBlocking}
         dragConstraints={containerRef}
         dragElastic={0.08}
         dragMomentum={false}
@@ -228,7 +229,7 @@ export function CosmicCompanion() {
           }, 120);
         }}
         className={`absolute bottom-[calc(env(safe-area-inset-bottom)+80px)] sm:bottom-24 right-3 sm:right-6 flex flex-col items-end ${
-          isLightboxOpen ? 'pointer-events-none' : 'pointer-events-auto'
+          isOverlayBlocking ? 'pointer-events-none' : 'pointer-events-auto'
         }`}
       >
         {isMinimized ? (

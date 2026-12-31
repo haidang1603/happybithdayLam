@@ -5,14 +5,17 @@ import { DAILY_FORTUNES, drawDailyMemory, getTodayDateKey } from '@/utils/dailyM
 import { birthdayConfig } from '@/config/birthday.config';
 
 describe('Cosmic Mood', () => {
-  it('resolves auto mood to snow in December and galaxy in other months', () => {
+  it('resolves auto mood to snow in December, newyear on solar/lunar eve, and galaxy in other months', () => {
     expect(resolveCosmicMood('auto', new Date(2026, 11, 11))).toBe('snow');
+    expect(resolveCosmicMood('auto', new Date(2027, 0, 1))).toBe('newyear');
+    expect(resolveCosmicMood('auto', new Date(2027, 1, 6))).toBe('newyear');
     expect(resolveCosmicMood('auto', new Date(2027, 2, 15))).toBe('galaxy');
   });
 
   it('returns explicit mood directly', () => {
     expect(resolveCosmicMood('meteor', new Date(2026, 11, 11))).toBe('meteor');
     expect(resolveCosmicMood('dawn', new Date(2026, 11, 11))).toBe('dawn');
+    expect(resolveCosmicMood('newyear', new Date(2027, 2, 15))).toBe('newyear');
   });
 });
 

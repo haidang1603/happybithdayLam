@@ -15,6 +15,9 @@ export function AccessibilityBar() {
   const isLowPerformance = useExperienceStore((state) => state.isLowPerformance);
   const reducedMotion = useExperienceStore((state) => state.reducedMotion);
   const cosmicMood = useExperienceStore((state) => state.cosmicMood);
+  const newYearEveOpen = useExperienceStore((state) => state.newYearEveOpen);
+  const fireworksShowPlaying = useExperienceStore((state) => state.fireworksShowPlaying);
+  const openNewYearEve = useExperienceStore((state) => state.openNewYearEve);
   const setLowPerformance = useExperienceStore((state) => state.setLowPerformance);
   const setReducedMotion = useExperienceStore((state) => state.setReducedMotion);
   const setCosmicMood = useExperienceStore((state) => state.setCosmicMood);
@@ -50,6 +53,10 @@ export function AccessibilityBar() {
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen, isMoodOpen, isInstallOpen]);
+
+  if (newYearEveOpen || fireworksShowPlaying) {
+    return null;
+  }
 
   return (
     <div ref={containerRef} className="fixed top-[calc(env(safe-area-inset-top)+14px)] left-4 z-40">
@@ -89,6 +96,24 @@ export function AccessibilityBar() {
           {cosmicMood === 'auto' && (
             <span className="text-[11px] text-white/55 hidden md:inline">Auto</span>
           )}
+        </button>
+
+        {/* Quick New Year's Eve Moment Pill */}
+        <button
+          type="button"
+          onClick={() => {
+            audioManager.playButtonSfx();
+            setIsOpen(false);
+            setIsMoodOpen(false);
+            setIsInstallOpen(false);
+            openNewYearEve();
+          }}
+          className="glass-dock min-h-[40px] px-3 rounded-full text-amber-100 hover:text-white hover:bg-white/[0.12] border border-[#F5C451]/30 transition-all active:scale-95 cursor-pointer flex items-center gap-1.5 text-[12px] font-medium"
+          title="Mở khoảnh khắc Giao Thừa"
+          aria-label="Mở khoảnh khắc Giao Thừa"
+        >
+          <span className="text-sm leading-none">🎆</span>
+          <span className="hidden sm:inline">Giao Thừa</span>
         </button>
 
         {/* Compact Quick PWA Install Pill (hidden once installed as standalone app) */}

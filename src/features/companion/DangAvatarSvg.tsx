@@ -35,6 +35,11 @@ const MOOD_GLOW: Record<
     rimShadow: 'drop-shadow-[0_0_10px_rgba(251,191,36,0.48)] drop-shadow-[0_8px_16px_rgba(0,0,0,0.6)]',
     starFill: '#fde68a',
   },
+  newyear: {
+    auraClass: 'from-amber-400/45 via-rose-500/30 to-yellow-300/25',
+    rimShadow: 'drop-shadow-[0_0_10px_rgba(251,191,36,0.55)] drop-shadow-[0_8px_16px_rgba(0,0,0,0.6)]',
+    starFill: '#fde047',
+  },
 };
 
 export function DangAvatarSvg({

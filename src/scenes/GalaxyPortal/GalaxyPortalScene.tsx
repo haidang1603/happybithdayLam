@@ -6,12 +6,14 @@ import { audioManager } from '@/utils/audioManager';
 import { birthdayConfig } from '@/config/birthday.config';
 import { getBirthdayTimeStats } from '@/utils/birthdayTimeMachine';
 import { getUpcomingEvents } from '@/utils/upcomingEvents';
+import { getNewYearEveStatus } from '@/utils/newYearEve';
 
 export function GalaxyPortalScene() {
   const enterPortal = useExperienceStore((state) => state.enterPortal);
   const setMusicPlaying = useExperienceStore((state) => state.setMusicPlaying);
   const timeMachineMode = useExperienceStore((state) => state.timeMachineMode);
   const setTimeMachineMode = useExperienceStore((state) => state.setTimeMachineMode);
+  const openNewYearEve = useExperienceStore((state) => state.openNewYearEve);
   const [isWarping, setIsWarping] = useState(false);
   const [showMoreEvents, setShowMoreEvents] = useState(false);
 
@@ -26,6 +28,7 @@ export function GalaxyPortalScene() {
 
   const upcomingEvents = useMemo(() => getUpcomingEvents(new Date(), 3), []);
   const nearestEvent = upcomingEvents[0];
+  const nyStatus = useMemo(() => getNewYearEveStatus(new Date()), []);
 
   const showPostBirthdayView = !timeStats.isBirthdayToday && timeMachineMode === 'today';
 
@@ -214,29 +217,89 @@ export function GalaxyPortalScene() {
 
                 {showMoreEvents && (
                   <div className="space-y-1.5">
-                    {upcomingEvents.map((ev) => (
-                      <div
-                        key={ev.id}
-                        className="flex items-center justify-between text-[12px] px-3 py-2 rounded-[12px] bg-white/[0.04] border border-white/[0.12]"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span>{ev.emoji}</span>
-                          <div className="truncate">
-                            <span className="text-white/90 font-medium">{ev.title}</span>
-                            <span className="text-white/50 ml-1.5 tabular-nums">({ev.dateFormatted})</span>
+                    {upcomingEvents.map((ev) => {
+                      const isNewYearEvent = ev.id === 'new-year' || ev.id === 'tet-lunar';
+                      if (isNewYearEvent) {
+                        return (
+                          <button
+                            key={ev.id}
+                            type="button"
+                            onClick={() => {
+                              audioManager.playButtonSfx();
+                              openNewYearEve();
+                            }}
+                            className="w-full text-left flex items-center justify-between text-[12px] px-3 py-2 rounded-[12px] bg-amber-400/[0.08] hover:bg-amber-400/[0.16] border border-[#F5C451]/30 transition-colors cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span>{ev.emoji}</span>
+                              <div className="truncate">
+                                <span className="text-amber-100 font-medium">{ev.title}</span>
+                                <span className="text-white/55 ml-1.5 tabular-nums">({ev.dateFormatted})</span>
+                              </div>
+                            </div>
+                            <span className="text-[#F5C451] font-semibold tabular-nums shrink-0 ml-2">
+                              {ev.isToday ? 'Mở ngay!' : `${ev.daysRemaining} ngày →`}
+                            </span>
+                          </button>
+                        );
+                      }
+                      return (
+                        <div
+                          key={ev.id}
+                          className="flex items-center justify-between text-[12px] px-3 py-2 rounded-[12px] bg-white/[0.04] border border-white/[0.12]"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span>{ev.emoji}</span>
+                            <div className="truncate">
+                              <span className="text-white/90 font-medium">{ev.title}</span>
+                              <span className="text-white/50 ml-1.5 tabular-nums">({ev.dateFormatted})</span>
+                            </div>
                           </div>
+                          <span className="text-sky-300 font-semibold tabular-nums shrink-0 ml-2">
+                            {ev.isToday ? 'Hôm nay!' : `${ev.daysRemaining} ngày`}
+                          </span>
                         </div>
-                        <span className="text-sky-300 font-semibold tabular-nums shrink-0 ml-2">
-                          {ev.isToday ? 'Hôm nay!' : `${ev.daysRemaining} ngày`}
-                        </span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
             )}
           </motion.div>
         )}
+
+        {/* New Year's Eve Quick Action Strip */}
+        <div className="pt-2 flex justify-center">
+          <button
+            type="button"
+            onClick={() => {
+              audioManager.playButtonSfx();
+              openNewYearEve();
+            }}
+            className="w-full max-w-xl min-h-[46px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-[18px] glass-clear hover:bg-white/[0.12] border border-[#F5C451]/35 transition-all cursor-pointer group"
+          >
+            <div className="flex items-center gap-2.5 min-w-0 text-left">
+              <span className="text-lg leading-none shrink-0">{nyStatus.target.emoji}</span>
+              <div className="min-w-0">
+                <p className="text-[13px] font-semibold text-white truncate">
+                  Khoảnh khắc Giao Thừa
+                </p>
+                <p className="text-[11px] text-amber-200/80 tabular-nums truncate">
+                  {nyStatus.target.shortLabel} ·{' '}
+                  {nyStatus.isCelebrationLive
+                    ? 'Đang diễn ra!'
+                    : nyStatus.countdown.days === 0
+                      ? 'Đêm nay!'
+                      : `Còn ${nyStatus.countdown.days} ngày`}
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#F5C451]/20 border border-[#F5C451]/40 text-[#F5C451] text-[12px] font-semibold shrink-0 group-hover:bg-[#F5C451]/30 transition-colors">
+              Mở ngay
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+            </span>
+          </button>
+        </div>
 
         {/* Primary Apple CTA Button */}
         <div className="pt-5 flex flex-col items-center justify-center gap-3">

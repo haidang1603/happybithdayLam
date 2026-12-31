@@ -11,6 +11,7 @@ export function MusicPlayer() {
   const toggleMusic = useExperienceStore((state) => state.toggleMusic);
   const setMusicVolume = useExperienceStore((state) => state.setMusicVolume);
   const toggleMute = useExperienceStore((state) => state.toggleMute);
+  const fireworksShowPlaying = useExperienceStore((state) => state.fireworksShowPlaying);
 
   const [isExpanded, setIsExpanded] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -58,7 +59,13 @@ export function MusicPlayer() {
   const isEqActive = musicPlaying && !musicMuted;
 
   return (
-    <div ref={containerRef} className="fixed top-[calc(env(safe-area-inset-top)+14px)] right-4 z-40 flex items-center gap-2">
+    <div
+      ref={containerRef}
+      className={`fixed top-[calc(env(safe-area-inset-top)+14px)] right-4 z-40 flex items-center gap-2 transition-opacity duration-500 ${
+        fireworksShowPlaying ? 'opacity-0 pointer-events-none' : 'opacity-100'
+      }`}
+      aria-hidden={fireworksShowPlaying}
+    >
       <div className={`glass-dock px-1.5 py-1.5 pr-2.5 rounded-full min-h-[44px] flex items-center gap-2.5 transition-all duration-300 ${isExpanded ? 'max-w-xs' : 'max-w-[240px]'}`}>
         {/* Play / Pause Toggle Button (Apple Now Playing crisp white circle) */}
         <button

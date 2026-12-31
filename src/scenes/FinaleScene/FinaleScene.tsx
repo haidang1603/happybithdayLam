@@ -12,6 +12,9 @@ const DEFAULT_FINALE_AVATAR = '/images/memories/my_lam_finale.jpg';
 export function FinaleScene() {
   const resetExperience = useExperienceStore((state) => state.resetExperience);
   const timeMachineMode = useExperienceStore((state) => state.timeMachineMode);
+  const triggerFireworkSalvo = useExperienceStore((state) => state.triggerFireworkSalvo);
+  const queueFireworkAt = useExperienceStore((state) => state.queueFireworkAt);
+  const fireworksShowPlaying = useExperienceStore((state) => state.fireworksShowPlaying);
   const [selectedAvatar, setSelectedAvatar] = useState(DEFAULT_FINALE_AVATAR);
   const [isAvatarPickerOpen, setIsAvatarPickerOpen] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
@@ -78,14 +81,26 @@ export function FinaleScene() {
     }
   };
 
+  const handleSkyClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const targetEl = e.target as HTMLElement | null;
+    if (targetEl?.closest('button, a, input, [role="dialog"], [data-no-firework]')) return;
+    const nx = (e.clientX / window.innerWidth) * 2 - 1;
+    const ny = 1 - (e.clientY / window.innerHeight) * 2;
+    queueFireworkAt(nx, ny);
+  };
+
   return (
-    <div className="relative min-h-screen flex flex-col justify-between items-center px-4 pt-20 sm:pt-16 pb-28 z-10 select-none text-center">
+    <div
+      onClick={handleSkyClick}
+      className="relative min-h-screen flex flex-col justify-between items-center px-4 pt-20 sm:pt-16 pb-28 z-10 select-none text-center cursor-crosshair"
+    >
       {/* Top Tag */}
       <motion.div
         initial={{ opacity: 0, y: -16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.7, ease: [0.32, 0.72, 0, 1] }}
-        className="max-w-xl mx-auto"
+        animate={{ opacity: fireworksShowPlaying ? 0 : 1, y: fireworksShowPlaying ? -10 : 0 }}
+        transition={{ duration: 0.6, ease: [0.32, 0.72, 0, 1] }}
+        className={`max-w-xl mx-auto ${fireworksShowPlaying ? 'pointer-events-none' : ''}`}
+        aria-hidden={fireworksShowPlaying}
       >
         <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[12px] font-medium glass-clear text-white/90">
           <Stars className="w-3.5 h-3.5 text-[#F5C451] animate-spin" style={{ animationDuration: '8s' }} />
@@ -96,9 +111,17 @@ export function FinaleScene() {
       {/* Center Grand Card (Compact Translucent Apple Glass) */}
       <motion.div
         initial={{ opacity: 0, scale: 0.94, y: 12 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.8, ease: [0.32, 0.72, 0, 1] }}
-        className="max-w-lg w-full mx-auto my-auto glass-panel p-5 sm:p-7 rounded-[24px] space-y-3.5"
+        animate={{
+          opacity: fireworksShowPlaying ? 0 : 1,
+          scale: fireworksShowPlaying ? 0.96 : 1,
+          y: fireworksShowPlaying ? 10 : 0,
+        }}
+        transition={{ duration: 0.65, ease: [0.32, 0.72, 0, 1] }}
+        data-no-firework
+        className={`max-w-lg w-full mx-auto my-auto glass-panel p-5 sm:p-7 rounded-[24px] space-y-3.5 cursor-default ${
+          fireworksShowPlaying ? 'pointer-events-none' : ''
+        }`}
+        aria-hidden={fireworksShowPlaying}
       >
         {/* Featured Portrait with orbiting sparkling stardust & optional album avatar picker */}
         <div className="relative w-24 h-24 sm:w-28 sm:h-28 mx-auto">
@@ -181,7 +204,24 @@ export function FinaleScene() {
       </motion.div>
 
       {/* Bottom Actions */}
-      <div className="flex flex-wrap items-center justify-center gap-2.5 pt-4">
+      <div
+        className={`flex flex-wrap items-center justify-center gap-2.5 pt-4 transition-opacity duration-700 ${
+          fireworksShowPlaying ? 'opacity-0 pointer-events-none' : 'opacity-100'
+        }`}
+        aria-hidden={fireworksShowPlaying}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            audioManager.playFireworkLaunchSfx();
+            triggerFireworkSalvo();
+          }}
+          className="apple-btn-glass min-h-[44px] px-5 text-[13px] border border-[#F5C451]/35 text-amber-100"
+        >
+          <Sparkles className="w-4 h-4 text-[#F5C451]" />
+          <span>Bắn pháo hoa</span>
+        </button>
+
         <button
           type="button"
           onClick={handleRestart}
